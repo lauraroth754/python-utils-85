@@ -1,35 +1,37 @@
-export async function retry<T>(
-  fn: () => Promise<T>,
-  retries: number = 3,
-  delay: number = 1000
-): Promise<T> {
-  try {
-    return await fn();
-  } catch (error) {
-    if (retries <= 0) throw error;
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    return retry(fn, retries - 1, delay * 2);
+export interface ProcessingConfig {
+  id: string;
+  value: number;
+}
+
+export class DataProcessor {
+  public processBatch(items: unknown[]): number[] {
+    return items
+      .filter((item): item is ProcessingConfig => this.isValid(item))
+      .map((item) => item.value * 2);
   }
-}
 
-export interface NetworkConfig {
-  retries: number;
-  timeout: number;
-}
+  private isValid(item: unknown): item is ProcessingConfig {
+    return (
+      typeof item === 'object' &&
+      item !== null &&
+      'id' in item &&
+      typeof (item as any).id === 'string' &&
+      'value' in item &&
+      typeof (item as any).value === 'number'
+    );
+  }
 
-export async function fetchWithRetry<T>(
-  url: string,
-  config: NetworkConfig = { retries: 3, timeout: 5000 }
-): Promise<T> {
-  return retry(async () => {
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), config.timeout);
-    try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return await response.json();
-    } finally {
-      clearTimeout(id);
+  public runLoop(data: unknown[]): void {
+    for (const entry of data) {
+      if (!this.isValid(entry)) {
+        console.error('invalid payload detected, skipping:', entry);
+        continue;
+      }
+      this.handle(entry);
     }
-  }, config.retries);
+  }
+
+  private handle(config: ProcessingConfig): void {
+    console.log(`processing id: ${config.id}`);
+  }
 }
