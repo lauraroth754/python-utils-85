@@ -1,32 +1,34 @@
-export interface DataProcessor<T> {
-  transform: (data: unknown) => T;
-  validate: (data: T) => boolean;
+export class PythonServiceError extends Error {
+  constructor(public message: string, public code: string) {
+    super(message);
+    this.name = 'PythonServiceError';
+  }
 }
 
-export const sanitizeData = <T>(data: unknown, processor: DataProcessor<T>): T | null => {
-  try {
-    const transformed = processor.transform(data);
-    return processor.validate(transformed) ? transformed : null;
-  } catch (error) {
-    return null;
+export const executePythonScript = async (script: string, args: string[]): Promise<string> => {
+  if (!script || script.trim().length === 0) {
+    throw new PythonServiceError('invalid script provided', 'INVALID_SCRIPT');
   }
-};
 
-export const batchProcess = <T, R>(items: T[], fn: (item: T) => R): R[] => {
-  return items.reduce((acc: R[], item) => {
-    const result = fn(item);
-    return result !== null ? [...acc, result] : acc;
-  }, []);
-};
+  try {
+    const response = await fetch('/api/execute', {
+      method: 'POST',
+      body: JSON.stringify({ script, args }),
+      headers: { 'Content-Type': 'application/json' },
+    });
 
-export const chunkArray = <T>(array: T[], size: number): T[][] => {
-  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
-};
+    if (!response.ok) {
+      throw new PythonServiceError('execution failed', 'EXECUTION_FAILURE');
+    }
 
-export const flattenDeep = <T>(array: any[]): T[] => {
-  return array.reduce((acc, val) => 
-    Array.isArray(val) ? acc.concat(flattenDeep(val)) : acc.concat(val), 
-  []);
+    const data = await response.json();
+    if (data.error) {
+      throw new PythonServiceError(data.error, 'PYTHON_RUNTIME_ERROR');
+    }
+
+    return data.result;
+  } catch (err) {
+    if (err instanceof PythonServiceError) throw err;
+    throw new PythonServiceError('network connectivity issue', 'NETWORK_FAILURE');
+  }
 };
