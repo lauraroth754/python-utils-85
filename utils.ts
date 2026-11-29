@@ -1,35 +1,35 @@
-export type Processor<T> = (item: T) => T;
-
-export class MemoizedExecutor {
-  private cache = new Map<string, any>();
-
-  public execute<T>(key: string, fn: Processor<T>, data: T): T {
-    if (this.cache.has(key)) {
-      return this.cache.get(key);
-    }
-    const result = fn(data);
-    this.cache.set(key, result);
-    return result;
-  }
-
-  public clearCache(): void {
-    this.cache.clear();
+export async function retry<T>(
+  fn: () => Promise<T>,
+  retries: number = 3,
+  delay: number = 1000
+): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (retries <= 0) throw error;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return retry(fn, retries - 1, delay * 2);
   }
 }
 
-export const batchProcess = <T>(items: T[], fn: Processor<T>, chunkSize: number = 100): T[] => {
-  const results: T[] = [];
-  for (let i = 0; i < items.length; i += chunkSize) {
-    const chunk = items.slice(i, i + chunkSize);
-    results.push(...chunk.map(fn));
-  }
-  return results;
-};
+export interface NetworkConfig {
+  retries: number;
+  timeout: number;
+}
 
-export const debounce = <F extends (...args: any[]) => any>(fn: F, delay: number) => {
-  let timeoutId: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<F>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
-  };
-};
+export async function fetchWithRetry<T>(
+  url: string,
+  config: NetworkConfig = { retries: 3, timeout: 5000 }
+): Promise<T> {
+  return retry(async () => {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), config.timeout);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } finally {
+      clearTimeout(id);
+    }
+  }, config.retries);
+}
