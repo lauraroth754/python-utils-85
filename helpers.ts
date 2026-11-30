@@ -1,30 +1,41 @@
-export type DataMap<T = unknown> = Record<string, T>;
+export type PythonVersion = '2.7' | '3.8' | '3.9' | '3.10' | '3.11' | '3.12';
 
-export function sanitizeData<T extends DataMap>(data: T): T {
-  const sanitized = { ...data };
-  for (const key in sanitized) {
-    if (sanitized[key] === undefined || sanitized[key] === null) {
-      delete sanitized[key];
-    }
-  }
-  return sanitized;
+export interface ExecutionResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
 }
 
-export function chunkArray<T>(array: T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
-}
+/**
+ * Normalizes path strings for cross-platform compatibility.
+ */
+export const normalizePath = (path: string): string => {
+  return path.replace(/\\/g, '/').replace(//+$/, '');
+};
 
-export function getDeepValue(obj: DataMap, path: string): unknown {
-  return path.split('.').reduce((acc, part) => (acc as DataMap)?.[part], obj);
-}
+/**
+ * Validates the Python version string against supported standards.
+ */
+export const isValidVersion = (version: string): version is PythonVersion => {
+  const supported: PythonVersion[] = ['2.7', '3.8', '3.9', '3.10', '3.11', '3.12'];
+  return (supported as string[]).includes(version);
+};
 
-export function formatBytes(bytes: number, decimals: number = 2): string {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
-}
+/**
+ * Formats execution error details into a standard object.
+ */
+export const formatError = (message: string, code: number = 1): ExecutionResult => {
+  return {
+    stdout: '',
+    stderr: message,
+    exitCode: code
+  };
+};
+
+/**
+ * Parses shell output strings into numeric status codes.
+ */
+export const parseExitCode = (output: string): number => {
+  const code = parseInt(output.trim(), 10);
+  return isNaN(code) ? 1 : code;
+};
