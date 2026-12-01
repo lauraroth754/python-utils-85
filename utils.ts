@@ -1,37 +1,39 @@
-export interface ProcessingConfig {
-  id: string;
-  value: number;
+export function memoize<T extends (...args: any[]) => any>(fn: T): T {
+  const cache = new Map<string, ReturnType<T>>();
+  return ((...args: Parameters<T>): ReturnType<T> => {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) return cache.get(key)!;
+    const result = fn(...args);
+    cache.set(key, result);
+    return result;
+  }) as T;
 }
 
-export class DataProcessor {
-  public processBatch(items: unknown[]): number[] {
-    return items
-      .filter((item): item is ProcessingConfig => this.isValid(item))
-      .map((item) => item.value * 2);
+export function debounce<T extends (...args: any[]) => any>(fn: T, ms: number): (...args: Parameters<T>) => void {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), ms);
+  };
+}
+
+export class LRUCache<K, V> {
+  private cache = new Map<K, V>();
+  constructor(private capacity: number) {}
+
+  get(key: K): V | undefined {
+    if (!this.cache.has(key)) return undefined;
+    const val = this.cache.get(key)!;
+    this.cache.delete(key);
+    this.cache.set(key, val);
+    return val;
   }
 
-  private isValid(item: unknown): item is ProcessingConfig {
-    return (
-      typeof item === 'object' &&
-      item !== null &&
-      'id' in item &&
-      typeof (item as any).id === 'string' &&
-      'value' in item &&
-      typeof (item as any).value === 'number'
-    );
-  }
-
-  public runLoop(data: unknown[]): void {
-    for (const entry of data) {
-      if (!this.isValid(entry)) {
-        console.error('invalid payload detected, skipping:', entry);
-        continue;
-      }
-      this.handle(entry);
+  set(key: K, value: V): void {
+    if (this.cache.size >= this.capacity) {
+      const firstKey = this.cache.keys().next().value;
+      this.cache.delete(firstKey);
     }
-  }
-
-  private handle(config: ProcessingConfig): void {
-    console.log(`processing id: ${config.id}`);
+    this.cache.set(key, value);
   }
 }
