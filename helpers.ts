@@ -1,41 +1,41 @@
-export type PythonVersion = '2.7' | '3.8' | '3.9' | '3.10' | '3.11' | '3.12';
-
-export interface ExecutionResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number;
-}
-
-/**
- * Normalizes path strings for cross-platform compatibility.
- */
-export const normalizePath = (path: string): string => {
-  return path.replace(/\\/g, '/').replace(//+$/, '');
+export const chunkArray = <T>(array: T[], size: number): T[][] => {
+  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
+    array.slice(i * size, i * size + size)
+  );
 };
 
-/**
- * Validates the Python version string against supported standards.
- */
-export const isValidVersion = (version: string): version is PythonVersion => {
-  const supported: PythonVersion[] = ['2.7', '3.8', '3.9', '3.10', '3.11', '3.12'];
-  return (supported as string[]).includes(version);
+export const delay = (ms: number): Promise<void> => {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 };
 
-/**
- * Formats execution error details into a standard object.
- */
-export const formatError = (message: string, code: number = 1): ExecutionResult => {
-  return {
-    stdout: '',
-    stderr: message,
-    exitCode: code
-  };
+export const slugify = (text: string): string => {
+  return text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w-]+/g, '')
+    .replace(/--+/g, '-');
 };
 
-/**
- * Parses shell output strings into numeric status codes.
- */
-export const parseExitCode = (output: string): number => {
-  const code = parseInt(output.trim(), 10);
-  return isNaN(code) ? 1 : code;
+export const getObjectKeys = <T extends object>(obj: T): (keyof T)[] => {
+  return Object.keys(obj) as (keyof T)[];
+};
+
+export const isNotNull = <T>(value: T | null | undefined): value is T => {
+  return value !== null && value !== undefined;
+};
+
+export const retry = async <T>(
+  fn: () => Promise<T>,
+  retries: number = 3,
+  interval: number = 1000
+): Promise<T> => {
+  try {
+    return await fn();
+  } catch (error) {
+    if (retries <= 0) throw error;
+    await delay(interval);
+    return retry(fn, retries - 1, interval);
+  }
 };
