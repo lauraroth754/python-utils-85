@@ -1,43 +1,31 @@
-export class ConfigurationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ConfigurationError';
-  }
-}
-
 export interface AppConfig {
-  host: string;
-  port: number;
+  version: string;
+  debug: boolean;
+  timeout: number;
+  retryAttempts: number;
 }
 
-export const validateConfig = (config: unknown): AppConfig => {
-  if (typeof config !== 'object' || config === null) {
-    throw new ConfigurationError('Invalid configuration object');
-  }
-
-  const { host, port } = config as Record<string, unknown>;
-
-  if (typeof host !== 'string' || host.trim().length === 0) {
-    throw new ConfigurationError('Host must be a non-empty string');
-  }
-
-  if (typeof port !== 'number' || port < 1 || port > 65535) {
-    throw new ConfigurationError('Port must be a number between 1 and 65535');
-  }
-
-  return { host, port };
+export const DEFAULT_CONFIG: AppConfig = {
+  version: '1.0.0',
+  debug: false,
+  timeout: 5000,
+  retryAttempts: 3,
 };
 
-export const loadConfig = (env: Record<string, string | undefined>): AppConfig => {
-  try {
-    return validateConfig({
-      host: env.APP_HOST ?? 'localhost',
-      port: parseInt(env.APP_PORT ?? '8080', 10),
-    });
-  } catch (err) {
-    if (err instanceof ConfigurationError) {
-      console.error(`Config validation failed: ${err.message}`);
-    }
-    throw err;
-  }
-};
+/**
+ * Validates the provided configuration object.
+ * @param config - The configuration object to validate.
+ * @returns boolean indicating if the configuration is valid.
+ */
+export function validateConfig(config: AppConfig): boolean {
+  return config.timeout > 0 && config.retryAttempts >= 0;
+}
+
+/**
+ * Merges partial config into default settings.
+ * @param overrides - Partial configuration values.
+ * @returns The complete merged configuration object.
+ */
+export function createConfig(overrides: Partial<AppConfig>): AppConfig {
+  return { ...DEFAULT_CONFIG, ...overrides };
+}
