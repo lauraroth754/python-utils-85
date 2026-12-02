@@ -1,31 +1,31 @@
-export const chunk = <T>(arr: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
-    arr.slice(i * size, i * size + size)
-  );
+export interface ProcessResult {
+  stdout: string;
+  stderr: string;
+  code: number | null;
+}
 
-export const debounce = <F extends (...args: any[]) => void>(
-  func: F, delay: number
-) => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<F>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), delay);
-  };
+export const executeCommand = async (cmd: string, args: string[]): Promise<ProcessResult> => {
+  const { spawn } = await import('node:child_process');
+  return new Promise((resolve) => {
+    const process = spawn(cmd, args);
+    let stdout = '';
+    let stderr = '';
+
+    process.stdout.on('data', (data) => { stdout += data; });
+    process.stderr.on('data', (data) => { stderr += data; });
+    process.on('close', (code) => resolve({ stdout, stderr, code }));
+  });
 };
 
-export const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+export const formatPath = (path: string): string => {
+  return path.replace(/\\/g, '/').replace(//+$/, '');
+};
 
-export const groupBy = <T, K extends PropertyKey>(
-  arr: T[],
-  keySelector: (item: T) => K
-): Record<K, T[]> =>
-  arr.reduce((acc, item) => {
-    const key = keySelector(item);
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(item);
-    return acc;
-  }, {} as Record<K, T[]>);
+export const sleep = (ms: number): Promise<void> => {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+};
 
-export const isObject = (item: unknown): item is Record<string, any> =>
-  item !== null && typeof item === 'object' && !Array.isArray(item);
+export const validatePythonVersion = (version: string): boolean => {
+  const pattern = /^\d+\.\d+\.\d+$/;
+  return pattern.test(version);
+};
