@@ -1,13 +1,13 @@
 # python-utils-85
 
-A collection of high-performance TypeScript utilities designed to bridge the gap between Python-style ergonomics and native JavaScript environments. This library streamlines data manipulation and type-safe iteration for complex engineering projects.
+A collection of lightweight, high-performance TypeScript utilities designed to bridge common gaps between Pythonic paradigms and JavaScript development. This library streamlines data manipulation and object handling for modern TypeScript projects.
 
 ## Features
 
-*   **Pythonic Iterables:** Includes robust `range`, `enumerate`, and `zip` functions that mirror Python’s intuitive API while maintaining TypeScript type safety.
-*   **Lazy Evaluation:** Implements efficient generator helpers to handle large datasets without exhausting memory buffers.
-*   **Deep Merge Utilities:** Provides reliable recursive object merging with explicit support for nested arrays and circular references.
-*   **Type-Safe Casting:** Offers strict validation helpers to ensure data integrity when interfacing with untrusted JSON payloads or external APIs.
+*   **Type-Safe Casting:** robust utility functions for reliable type conversion and runtime validation of dynamic API payloads.
+*   **Collection Pipelines:** Chainable array and object methods inspired by Python's `itertools` and list comprehensions.
+*   **Dict-like Accessors:** Deep-nested object traversal utilities with optional chaining and default value fallbacks.
+*   **Zero-Dependency:** Minimalist footprint built without external dependencies to ensure fast build times and security.
 
 ## Installation
 
@@ -21,26 +21,24 @@ yarn add python-utils-85
 
 ## Basic Usage
 
-Import the utilities and leverage them in your data transformation pipelines:
+Import the utility modules to handle complex data structures with ease:
 
 ```typescript
-import { range, enumerate, zip } from 'python-utils-85';
+import { pluck, chunk, defaults } from 'python-utils-85';
 
-// Create a range and enumerate
-for (const [index, value] of enumerate(range(0, 10, 2))) {
-  console.log(`Index ${index}: ${value}`);
-}
+// Example: Chunking an array into smaller groups
+const data = [1, 2, 3, 4, 5, 6];
+const batched = chunk(data, 2); 
+// Output: [[1, 2], [3, 4], [5, 6]]
 
-// Zip two arrays together safely
-const keys = ['id', 'name'];
-const values = [101, 'DevUtils'];
-
-const map = Object.fromEntries(zip(keys, values));
-console.log(map); // { id: 101, name: 'DevUtils' }
+// Example: Safe object defaults
+const settings = { theme: 'dark' };
+const config = defaults(settings, { theme: 'light', debug: false });
+// Output: { theme: 'dark', debug: false }
 ```
 
 ## License
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Distributed under the MIT License. See `LICENSE` for more information.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
