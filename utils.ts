@@ -1,39 +1,33 @@
-export function memoize<T extends (...args: any[]) => any>(fn: T): T {
-  const cache = new Map<string, ReturnType<T>>();
-  return ((...args: Parameters<T>): ReturnType<T> => {
-    const key = JSON.stringify(args);
-    if (cache.has(key)) return cache.get(key)!;
-    const result = fn(...args);
-    cache.set(key, result);
-    return result;
-  }) as T;
+export type Processor<T> = (item: T) => T;
+
+export class Memoizer {
+  private cache = new Map<string, any>();
+
+  memoize<T, R>(fn: (arg: T) => R, keyFn: (arg: T) => string): (arg: T) => R {
+    return (arg: T): R => {
+      const key = keyFn(arg);
+      if (this.cache.has(key)) {
+        return this.cache.get(key);
+      }
+      const result = fn(arg);
+      this.cache.set(key, result);
+      return result;
+    };
+  }
 }
 
-export function debounce<T extends (...args: any[]) => any>(fn: T, ms: number): (...args: Parameters<T>) => void {
-  let timeoutId: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), ms);
+export function batchProcess<T>(items: T[], chunkSize: number): T[][] {
+  const batches: T[][] = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    batches.push(items.slice(i, i + chunkSize));
+  }
+  return batches;
+}
+
+export const debounce = <F extends (...args: any[]) => void>(fn: F, delay: number) => {
+  let timeout: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<F>) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn(...args), delay);
   };
-}
-
-export class LRUCache<K, V> {
-  private cache = new Map<K, V>();
-  constructor(private capacity: number) {}
-
-  get(key: K): V | undefined {
-    if (!this.cache.has(key)) return undefined;
-    const val = this.cache.get(key)!;
-    this.cache.delete(key);
-    this.cache.set(key, val);
-    return val;
-  }
-
-  set(key: K, value: V): void {
-    if (this.cache.size >= this.capacity) {
-      const firstKey = this.cache.keys().next().value;
-      this.cache.delete(firstKey);
-    }
-    this.cache.set(key, value);
-  }
-}
+};
