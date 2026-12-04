@@ -1,29 +1,35 @@
-export class PythonUtilsError extends Error {
-  constructor(public message: string, public code: string, public originalError?: unknown) {
-    super(message);
-    this.name = 'PythonUtilsError';
-  }
+export interface PythonProcessResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  duration: number;
 }
 
-export interface Result<T> {
-  data: T | null;
-  error: PythonUtilsError | null;
+export interface ExecutionOptions {
+  cwd?: string;
+  env?: Record<string, string>;
+  timeout?: number;
+  shell?: boolean;
 }
 
-export const handleExecution = async <T>(fn: () => Promise<T>): Promise<Result<T>> => {
-  try {
-    const data = await fn();
-    return { data, error: null };
-  } catch (err: unknown) {
-    const error = err instanceof PythonUtilsError 
-      ? err 
-      : new PythonUtilsError('execution failure', 'EXEC_ERR', err);
-    return { data: null, error };
-  }
-};
+export interface PathMapping {
+  source: string;
+  destination: string;
+  isRecursive?: boolean;
+}
 
-export const validateInput = (value: unknown): void => {
-  if (value === null || value === undefined) {
-    throw new PythonUtilsError('null or undefined input', 'INVALID_INPUT');
+export type LoggerCallback = (message: string, level: 'info' | 'error') => void;
+
+export interface Configuration {
+  pythonPath: string;
+  strictMode: boolean;
+  maxRetries: number;
+  logger?: LoggerCallback;
+}
+
+export class PythonExecutionError extends Error {
+  constructor(public readonly result: PythonProcessResult) {
+    super(`Python execution failed with code ${result.exitCode}`);
+    this.name = 'PythonExecutionError';
   }
-};
+}
