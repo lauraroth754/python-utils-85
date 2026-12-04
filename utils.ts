@@ -1,33 +1,36 @@
-export type Processor<T> = (item: T) => T;
+export const chunk = <T>(arr: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
+    arr.slice(i * size, i * size + size)
+  );
 
-export class Memoizer {
-  private cache = new Map<string, any>();
+export const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
-  memoize<T, R>(fn: (arg: T) => R, keyFn: (arg: T) => string): (arg: T) => R {
-    return (arg: T): R => {
-      const key = keyFn(arg);
-      if (this.cache.has(key)) {
-        return this.cache.get(key);
-      }
-      const result = fn(arg);
-      this.cache.set(key, result);
-      return result;
-    };
-  }
-}
-
-export function batchProcess<T>(items: T[], chunkSize: number): T[][] {
-  const batches: T[][] = [];
-  for (let i = 0; i < items.length; i += chunkSize) {
-    batches.push(items.slice(i, i + chunkSize));
-  }
-  return batches;
-}
-
-export const debounce = <F extends (...args: any[]) => void>(fn: F, delay: number) => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<F>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => fn(...args), delay);
-  };
+export const omit = <T extends object, K extends keyof T>(
+  obj: T,
+  keys: K[]
+): Omit<T, K> => {
+  const clone = { ...obj };
+  keys.forEach((key) => delete clone[key]);
+  return clone;
 };
+
+export const slugify = (str: string): string =>
+  str
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)+/g, '');
+
+export const getOrElse = <T>(val: T | null | undefined, fallback: T): T =>
+  val ?? fallback;
+
+export const isNotEmpty = <T>(arr: T[]): boolean => arr.length > 0;
+
+export const pick = <T extends object, K extends keyof T>(
+  obj: T,
+  keys: K[]
+): Pick<T, K> =>
+  keys.reduce((acc, key) => {
+    if (key in obj) acc[key] = obj[key];
+    return acc;
+  }, {} as Pick<T, K>);
