@@ -1,31 +1,27 @@
-export interface ProcessResult {
-  stdout: string;
-  stderr: string;
-  code: number | null;
+export async function retry<T>(
+  fn: () => Promise<T>,
+  retries: number = 3,
+  delay: number = 1000
+): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (retries <= 0) throw error;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return retry(fn, retries - 1, delay);
+  }
 }
 
-export const executeCommand = async (cmd: string, args: string[]): Promise<ProcessResult> => {
-  const { spawn } = await import('node:child_process');
-  return new Promise((resolve) => {
-    const process = spawn(cmd, args);
-    let stdout = '';
-    let stderr = '';
-
-    process.stdout.on('data', (data) => { stdout += data; });
-    process.stderr.on('data', (data) => { stderr += data; });
-    process.on('close', (code) => resolve({ stdout, stderr, code }));
-  });
-};
-
-export const formatPath = (path: string): string => {
-  return path.replace(/\\/g, '/').replace(//+$/, '');
-};
-
-export const sleep = (ms: number): Promise<void> => {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-};
-
-export const validatePythonVersion = (version: string): boolean => {
-  const pattern = /^\d+\.\d+\.\d+$/;
-  return pattern.test(version);
+export const fetchWithRetry = async <T>(
+  url: string,
+  options: RequestInit = {},
+  retries: number = 3
+): Promise<T> => {
+  return retry(async () => {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json() as Promise<T>;
+  }, retries);
 };
