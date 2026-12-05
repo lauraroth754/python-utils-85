@@ -1,34 +1,22 @@
-export class PythonServiceError extends Error {
-  constructor(public message: string, public code: string) {
-    super(message);
-    this.name = 'PythonServiceError';
-  }
-}
+import { createLogger, format, transports, Logger } from 'winston';
+import 'winston-daily-rotate-file';
 
-export const executePythonScript = async (script: string, args: string[]): Promise<string> => {
-  if (!script || script.trim().length === 0) {
-    throw new PythonServiceError('invalid script provided', 'INVALID_SCRIPT');
-  }
+const logFormat = format.combine(
+  format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+  format.errors({ stack: true }),
+  format.json()
+);
 
-  try {
-    const response = await fetch('/api/execute', {
-      method: 'POST',
-      body: JSON.stringify({ script, args }),
-      headers: { 'Content-Type': 'application/json' },
-    });
-
-    if (!response.ok) {
-      throw new PythonServiceError('execution failed', 'EXECUTION_FAILURE');
-    }
-
-    const data = await response.json();
-    if (data.error) {
-      throw new PythonServiceError(data.error, 'PYTHON_RUNTIME_ERROR');
-    }
-
-    return data.result;
-  } catch (err) {
-    if (err instanceof PythonServiceError) throw err;
-    throw new PythonServiceError('network connectivity issue', 'NETWORK_FAILURE');
-  }
-};
+export const logger: Logger = createLogger({
+  level: process.env.LOG_LEVEL || 'info',
+  format: logFormat,
+  transports: [
+    new transports.Console(),
+    new transports.DailyRotateFile({
+      filename: 'logs/application-%DATE%.log',
+      datePattern: 'YYYY-MM-DD',
+      maxSize: '20m',
+      maxFiles: '14d'
+    })
+  ]
+});
