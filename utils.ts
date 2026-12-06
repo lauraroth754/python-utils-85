@@ -1,44 +1,37 @@
-export interface TaskResult<T> {
-  success: boolean;
-  data: T | null;
-  error: string | null;
-}
+export type DataEntry = Record<string, unknown>;
 
-/**
- * Executes a function and captures errors into a standard Result interface
- */
-export function safeExecute<T>(fn: () => T): TaskResult<T> {
-  try {
-    return { success: true, data: fn(), error: null };
-  } catch (err) {
-    return { success: false, data: null, error: String(err) };
-  }
-}
+export const deepClone = <T>(obj: T): T => {
+  return JSON.parse(JSON.stringify(obj));
+};
 
-/**
- * Partitions an array into two arrays based on a predicate function
- */
-export function partition<T>(items: T[], predicate: (item: T) => boolean): [T[], T[]] {
-  const truthy: T[] = [];
-  const falsy: T[] = [];
+export const pick = <T extends DataEntry, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
+  return keys.reduce((acc, key) => {
+    if (key in obj) acc[key] = obj[key];
+    return acc;
+  }, {} as Pick<T, K>);
+};
 
-  for (const item of items) {
-    if (predicate(item)) {
-      truthy.push(item);
-    } else {
-      falsy.push(item);
-    }
-  }
+export const omit = <T extends DataEntry, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> => {
+  const clone = { ...obj };
+  keys.forEach((key) => delete clone[key]);
+  return clone as Omit<T, K>;
+};
 
-  return [truthy, falsy];
-}
+export const chunk = <T>(array: T[], size: number): T[][] => {
+  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
+    array.slice(i * size, i * size + size)
+  );
+};
 
-/**
- * Normalizes string input to a standard slug format
- */
-export function toSlug(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)+/g, '');
-}
+export const isDefined = <T>(val: T | null | undefined): val is T => {
+  return val !== null && val !== undefined;
+};
+
+export const groupBy = <T extends DataEntry>(array: T[], key: keyof T): Record<string, T[]> => {
+  return array.reduce((acc, item) => {
+    const groupKey = String(item[key]);
+    if (!acc[groupKey]) acc[groupKey] = [];
+    acc[groupKey].push(item);
+    return acc;
+  }, {} as Record<string, T[]>);
+};
