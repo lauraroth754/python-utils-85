@@ -1,22 +1,30 @@
-import { createLogger, format, transports, Logger } from 'winston';
-import 'winston-daily-rotate-file';
+interface ProcessData {
+  id: number;
+  value: string;
+}
 
-const logFormat = format.combine(
-  format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-  format.errors({ stack: true }),
-  format.json()
-);
+export const validateInput = (input: unknown): input is ProcessData => {
+  return (
+    typeof input === 'object' &&
+    input !== null &&
+    'id' in input &&
+    'value' in input &&
+    typeof (input as ProcessData).id === 'number' &&
+    typeof (input as ProcessData).value === 'string'
+  );
+};
 
-export const logger: Logger = createLogger({
-  level: process.env.LOG_LEVEL || 'info',
-  format: logFormat,
-  transports: [
-    new transports.Console(),
-    new transports.DailyRotateFile({
-      filename: 'logs/application-%DATE%.log',
-      datePattern: 'YYYY-MM-DD',
-      maxSize: '20m',
-      maxFiles: '14d'
-    })
-  ]
-});
+export const processQueue = (items: unknown[]): void => {
+  for (const item of items) {
+    if (!validateInput(item)) {
+      console.error('invalid payload format detected');
+      continue;
+    }
+
+    try {
+      console.log(`processing item ${item.id}: ${item.value}`);
+    } catch (err) {
+      console.error(`execution error for item ${item.id}`, err);
+    }
+  }
+};
