@@ -1,30 +1,35 @@
-interface ProcessData {
-  id: number;
-  value: string;
+interface ProcessPayload {
+  id: string;
+  value: number;
 }
 
-export const validateInput = (input: unknown): input is ProcessData => {
-  return (
-    typeof input === 'object' &&
-    input !== null &&
-    'id' in input &&
-    'value' in input &&
-    typeof (input as ProcessData).id === 'number' &&
-    typeof (input as ProcessData).value === 'string'
-  );
-};
-
-export const processQueue = (items: unknown[]): void => {
+export const processData = (items: unknown[]): void => {
   for (const item of items) {
-    if (!validateInput(item)) {
-      console.error('invalid payload format detected');
+    if (!isProcessPayload(item)) {
+      console.error('Invalid payload structure:', item);
       continue;
     }
 
-    try {
-      console.log(`processing item ${item.id}: ${item.value}`);
-    } catch (err) {
-      console.error(`execution error for item ${item.id}`, err);
+    if (item.value < 0) {
+      console.error('Negative value detected:', item.value);
+      continue;
     }
+
+    execute(item);
   }
 };
+
+function isProcessPayload(item: unknown): item is ProcessPayload {
+  return (
+    typeof item === 'object' &&
+    item !== null &&
+    'id' in item &&
+    typeof (item as any).id === 'string' &&
+    'value' in item &&
+    typeof (item as any).value === 'number'
+  );
+}
+
+function execute(data: ProcessPayload): void {
+  console.log(`Processing item ${data.id} with value ${data.value}`);
+}
