@@ -1,35 +1,32 @@
-interface ProcessPayload {
-  id: string;
-  value: number;
+export interface RetryOptions {
+  maxAttempts: number;
+  delayMs: number;
 }
 
-export const processData = (items: unknown[]): void => {
-  for (const item of items) {
-    if (!isProcessPayload(item)) {
-      console.error('Invalid payload structure:', item);
-      continue;
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  options: RetryOptions = { maxAttempts: 3, delayMs: 1000 }
+): Promise<T> {
+  let lastError: unknown;
+  for (let i = 0; i < options.maxAttempts; i++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (i < options.maxAttempts - 1) {
+        await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+      }
     }
-
-    if (item.value < 0) {
-      console.error('Negative value detected:', item.value);
-      continue;
-    }
-
-    execute(item);
   }
+  throw lastError;
+}
+
+export const fetchWithRetry = async <T>(url: string, init?: RequestInit): Promise<T> => {
+  return withRetry(async () => {
+    const response = await fetch(url, init);
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json() as Promise<T>;
+  });
 };
-
-function isProcessPayload(item: unknown): item is ProcessPayload {
-  return (
-    typeof item === 'object' &&
-    item !== null &&
-    'id' in item &&
-    typeof (item as any).id === 'string' &&
-    'value' in item &&
-    typeof (item as any).value === 'number'
-  );
-}
-
-function execute(data: ProcessPayload): void {
-  console.log(`Processing item ${data.id} with value ${data.value}`);
-}
