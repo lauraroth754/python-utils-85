@@ -1,27 +1,26 @@
-export const chunk = <T>(array: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
+export type PythonVersion = '2.7' | '3.8' | '3.11';
 
-export const debounce = <T extends (...args: any[]) => void>(fn: T, delay: number) => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => fn(...args), delay);
-  };
+export interface ExecutionResult {
+  output: string;
+  exitCode: number;
+}
+
+export const sanitizePath = (path: string): string => {
+  return path.replace(/\\/g, '/').replace(//+$/, '');
 };
 
-export const pick = <T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> =>
-  keys.reduce((acc, key) => {
-    if (key in obj) acc[key] = obj[key];
-    return acc;
-  }, {} as Pick<T, K>);
+export const formatCommand = (script: string, args: string[]): string => {
+  return `python ${script} ${args.join(' ')}`.trim();
+};
 
-export const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+export const validateVersion = (version: string): version is PythonVersion => {
+  return ['2.7', '3.8', '3.11'].includes(version);
+};
 
-export const isDefined = <T>(value: T | null | undefined): value is T =>
-  value !== null && value !== undefined;
-
-export const clamp = (num: number, min: number, max: number): number =>
-  Math.min(Math.max(num, min), max);
+export const parseOutput = (raw: string): ExecutionResult => {
+  const lines = raw.split('\n');
+  return {
+    output: lines.slice(0, -1).join('\n'),
+    exitCode: parseInt(lines[lines.length - 1] || '0', 10),
+  };
+};
