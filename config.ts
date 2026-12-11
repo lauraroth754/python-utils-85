@@ -1,23 +1,23 @@
+import { readFileSync } from 'fs';
+
 export interface AppConfig {
-  host: string;
-  port: number;
   debug: boolean;
+  timeout: number;
+  host: string;
 }
 
-const defaults: AppConfig = {
-  host: 'localhost',
-  port: 8080,
+const DEFAULT_CONFIG: AppConfig = {
   debug: false,
+  timeout: 3000,
+  host: 'localhost',
 };
 
-export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
-  return { ...defaults, ...overrides };
-}
-
-export function getEnvConfig(): AppConfig {
-  return {
-    host: process.env.HOST || defaults.host,
-    port: parseInt(process.env.PORT || '', 10) || defaults.port,
-    debug: process.env.DEBUG === 'true',
-  };
+export function loadConfig(path?: string): AppConfig {
+  try {
+    if (!path) return DEFAULT_CONFIG;
+    const data = JSON.parse(readFileSync(path, 'utf-8'));
+    return { ...DEFAULT_CONFIG, ...data };
+  } catch (error) {
+    return DEFAULT_CONFIG;
+  }
 }
