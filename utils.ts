@@ -1,27 +1,26 @@
-import * as winston from 'winston';
-import 'winston-daily-rotate-file';
+export const chunk = <T>(arr: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
+    arr.slice(i * size, i * size + size)
+  );
 
-export const createLogger = (serviceName: string) => {
-  const transport = new winston.transports.DailyRotateFile({
-    filename: 'logs/%DATE%.log',
-    datePattern: 'YYYY-MM-DD',
-    zippedArchive: true,
-    maxSize: '20m',
-    maxFiles: '14d'
-  });
+export const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
-  return winston.createLogger({
-    level: 'info',
-    format: winston.format.combine(
-      winston.format.timestamp(),
-      winston.format.json()
-    ),
-    defaultMeta: { service: serviceName },
-    transports: [
-      transport,
-      new winston.transports.Console({
-        format: winston.format.simple()
-      })
-    ]
-  });
+export const pick = <T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> =>
+  keys.reduce((acc, key) => {
+    if (key in obj) acc[key] = obj[key];
+    return acc;
+  }, {} as Pick<T, K>);
+
+export const debounce = <F extends (...args: any[]) => any>(fn: F, ms: number) => {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<F>) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), ms);
+  };
 };
+
+export const getOrElse = <T>(value: T | null | undefined, fallback: T): T =>
+  value ?? fallback;
+
+export const isNotEmpty = <T>(arr: T[]): boolean => arr.length > 0;
