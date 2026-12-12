@@ -1,27 +1,54 @@
-export type JsonValue = string | number | boolean | null | { [key: string]: JsonValue } | JsonValue[];
+export interface ServiceConfig {
+    endpoint: string;
+    timeout?: number;
+    retries?: number;
+}
 
-export const delay = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+export interface ApiResponse<T> {
+    data: T;
+    status: number;
+    success: boolean;
+}
 
-export const capitalize = (str: string): string =>
-  str.charAt(0).toUpperCase() + str.slice(1);
+/**
+ * Fetches data from a remote endpoint with configuration options.
+ */
+export async function fetchServiceData<T>(config: ServiceConfig, path: string): Promise<ApiResponse<T>> {
+    const url = `${config.endpoint}/${path}`;
+    const timeout = config.timeout ?? 5000;
+    
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeout);
 
-export const chunkArray = <T>(array: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+        clearTimeout(id);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error status: ${response.status}`);
+        }
 
-export const deepClone = <T>(obj: T): T => JSON.parse(JSON.stringify(obj));
+        const data: T = await response.json();
+        return {
+            data,
+            status: response.status,
+            success: true,
+        };
+    } catch (error: unknown) {
+        clearTimeout(id);
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        throw new Error(`Service request failed: ${message}`);
+    }
+}
 
-export const isEmpty = (val: unknown): boolean =>
-  val === null ||
-  val === undefined ||
-  (typeof val === 'string' && val.trim() === '') ||
-  (Array.isArray(val) && val.length === 0) ||
-  (typeof val === 'object' && Object.keys(val as object).length === 0);
-
-export const slugify = (str: string): string =>
-  str
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+/**
+ * Validates the health status of a given service configuration.
+ */
+export async function checkServiceHealth(config: ServiceConfig): Promise<boolean> {
+    try {
+        const response = await fetchServiceData<{ status: string }>(config, 'health');
+        return response.success && response.data.status === 'ok';
+    } catch {
+        return false;
+    }
+}
