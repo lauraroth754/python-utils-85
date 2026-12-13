@@ -1,47 +1,26 @@
-export interface ConfigOptions {
-  readonly path: string;
-  readonly encoding?: string;
-  readonly strict?: boolean;
+import { readFileSync } from 'fs';
+
+interface Config {
+  port: number;
+  debug: boolean;
+  timeout: number;
 }
 
-export class ConfigError extends Error {
-  constructor(message: string, public readonly code: string) {
-    super(message);
-    this.name = 'ConfigError';
-  }
-}
+const defaults: Config = {
+  port: 8080,
+  debug: false,
+  timeout: 30000,
+};
 
-export function validateConfig(options: unknown): asserts options is ConfigOptions {
-  if (!options || typeof options !== 'object') {
-    throw new ConfigError('Configuration must be a valid object', 'ERR_INVALID_CONFIG');
-  }
-  
-  const opts = options as Record<string, unknown>;
-  if (typeof opts.path !== 'string' || opts.path.trim().length === 0) {
-    throw new ConfigError('Configuration path must be a non-empty string', 'ERR_INVALID_PATH');
-  }
+export function loadConfig(path?: string): Config {
+  if (!path) return defaults;
 
-  if (opts.encoding !== undefined && typeof opts.encoding !== 'string') {
-    throw new ConfigError('Configuration encoding must be a string', 'ERR_INVALID_ENCODING');
-  }
-
-  if (opts.strict !== undefined && typeof opts.strict !== 'boolean') {
-    throw new ConfigError('Configuration strict flag must be a boolean', 'ERR_INVALID_STRICT');
-  }
-}
-
-export function loadConfig(raw: unknown): ConfigOptions {
   try {
-    validateConfig(raw);
-    return {
-      path: raw.path.trim(),
-      encoding: raw.encoding ?? 'utf-8',
-      strict: raw.strict ?? true
-    };
+    const data = JSON.parse(readFileSync(path, 'utf-8'));
+    return { ...defaults, ...data };
   } catch (error) {
-    if (error instanceof ConfigError) {
-      throw error;
-    }
-    throw new ConfigError('Unknown configuration failure', 'ERR_UNKNOWN');
+    return defaults;
   }
 }
+
+export const config = loadConfig(process.env.CONFIG_PATH);
