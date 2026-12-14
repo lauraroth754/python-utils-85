@@ -1,44 +1,52 @@
 # python-utils-85
 
-A collection of lightweight, high-performance TypeScript utilities designed to bridge common gaps between Pythonic paradigms and JavaScript development. This library streamlines data manipulation and object handling for modern TypeScript projects.
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
+`python-utils-85` is a lightweight TypeScript library designed to bring the most intuitive and powerful built-in functions from Python into the Node.js ecosystem. It provides high-performance, type-safe implementations of standard Python operations, allowing developers to write cleaner and more expressive code when handling collections and iteration.
 
 ## Features
 
-*   **Type-Safe Casting:** robust utility functions for reliable type conversion and runtime validation of dynamic API payloads.
-*   **Collection Pipelines:** Chainable array and object methods inspired by Python's `itertools` and list comprehensions.
-*   **Dict-like Accessors:** Deep-nested object traversal utilities with optional chaining and default value fallbacks.
-*   **Zero-Dependency:** Minimalist footprint built without external dependencies to ensure fast build times and security.
+*   **Native Generators**: Full implementation of Python’s `range()` and `xrange()` logic, supporting custom stepping and negative indices with lazy evaluation.
+*   **Collection Utilities**: Robust ports of `zip()`, `enumerate()`, and `itertools.chain()` for elegant multi-iterable processing.
+*   **Dictionary Logic**: An enhanced `Dict` class that implements Python-style data handling, including `.get()` with default values and deep key merging.
+*   **String Formatting**: Sophisticated template handling that mirrors Python’s `.format()` method for complex interpolation beyond standard template literals.
 
 ## Installation
 
-Install the package via npm or yarn:
+Install the package via npm:
 
 ```bash
 npm install python-utils-85
-# or
+```
+
+Or via yarn:
+
+```bash
 yarn add python-utils-85
 ```
 
 ## Basic Usage
 
-Import the utility modules to handle complex data structures with ease:
+The library is designed to feel familiar to Python developers while maintaining strict TypeScript definitions.
 
 ```typescript
-import { pluck, chunk, defaults } from 'python-utils-85';
+import { range, zip, dict } from 'python-utils-85';
 
-// Example: Chunking an array into smaller groups
-const data = [1, 2, 3, 4, 5, 6];
-const batched = chunk(data, 2); 
-// Output: [[1, 2], [3, 4], [5, 6]]
+// Lazy range generation for clean loops
+for (const i of range(0, 10, 2)) {
+  console.log(i); // Outputs: 0, 2, 4, 6, 8
+}
 
-// Example: Safe object defaults
-const settings = { theme: 'dark' };
-const config = defaults(settings, { theme: 'light', debug: false });
-// Output: { theme: 'dark', debug: false }
+// Zip multiple arrays into a Pythonic dictionary
+const keys = ['id', 'status', 'tag'];
+const values = [101, 'active', 'typescript'];
+
+const metadata = dict(zip(keys, values));
+
+console.log(metadata.get('status', 'unknown')); // 'active'
+console.log(metadata.items()); // [['id', 101], ['status', 'active'], ['tag', 'typescript']]
 ```
 
 ## License
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+Distributed under the MIT License. See `LICENSE` for more information.
