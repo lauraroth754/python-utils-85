@@ -1,26 +1,26 @@
-import { readFileSync } from 'fs';
-
-interface Config {
-  port: number;
-  debug: boolean;
-  timeout: number;
+export interface ConfigOptions {
+  readonly [key: string]: unknown;
 }
 
-const defaults: Config = {
-  port: 8080,
-  debug: false,
-  timeout: 30000,
-};
+export interface LoadConfigOptions<T extends ConfigOptions> {
+  readonly defaults: T;
+  readonly overrides?: Partial<T>;
+}
 
-export function loadConfig(path?: string): Config {
-  if (!path) return defaults;
+export function loadConfig<T extends ConfigOptions>(options: LoadConfigOptions<T>): T {
+  const result: Record<string, unknown> = { ...options.defaults };
 
-  try {
-    const data = JSON.parse(readFileSync(path, 'utf-8'));
-    return { ...defaults, ...data };
-  } catch (error) {
-    return defaults;
+  if (options.overrides) {
+    for (const [key, value] of Object.entries(options.overrides)) {
+      if (value !== undefined) {
+        result[key] = value;
+      }
+    }
   }
+
+  return result as T;
 }
 
-export const config = loadConfig(process.env.CONFIG_PATH);
+export function mergeConfig<T extends ConfigOptions>(base: T, extension: Partial<T>): T {
+  return loadConfig({ defaults: base, overrides: extension });
+}
