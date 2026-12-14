@@ -1,42 +1,29 @@
-export type JsonValue = string | number | boolean | null | { [key: string]: JsonValue } | JsonValue[];
-
-export const safeJsonParse = <T = JsonValue>(data: string, fallback: T): T => {
-  try {
-    return JSON.parse(data) as T;
-  } catch {
-    return fallback;
-  }
-};
-
-export const pick = <T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
-  const result = {} as Pick<T, K>;
-  for (const key of keys) {
-    if (key in obj) {
-      result[key] = obj[key];
+export function chunk<T>(array: T[], size: number): T[][] {
+    if (size <= 0) throw new Error('Size must be positive')
+    const result: T[][] = []
+    for (let i = 0; i < array.length; i += size) {
+        result.push(array.slice(i, i + size))
     }
-  }
-  return result;
-};
+    return result
+}
 
-export const groupBy = <T>(array: T[], key: keyof T): Record<string, T[]> => {
-  return array.reduce((acc, item) => {
-    const groupKey = String(item[key]);
-    if (!acc[groupKey]) {
-      acc[groupKey] = [];
-    }
-    acc[groupKey].push(item);
-    return acc;
-  }, {} as Record<string, T[]>);
-};
+export function compact<T>(array: (T | null | undefined | false | 0 | '')[]): T[] {
+    return array.filter(Boolean) as T[]
+}
 
-export const debounce = <T extends (...args: any[]) => void>(fn: T, delay: number) => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => fn(...args), delay);
-  };
-};
+export function unique<T>(array: T[]): T[] {
+    return Array.from(new Set(array))
+}
 
-export const isNotEmpty = <T>(value: T | null | undefined): value is T => {
-  return value !== null && value !== undefined;
-};
+export function groupBy<T, K extends string | number>(array: T[], keyFn: (item: T) => K): Record<K, T[]> {
+    return array.reduce((acc, item) => {
+        const key = keyFn(item)
+        if (!acc[key]) acc[key] = []
+        acc[key].push(item)
+        return acc
+    }, {} as Record<K, T[]>)
+}
+
+export function sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms))
+}
