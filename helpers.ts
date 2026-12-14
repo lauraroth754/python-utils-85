@@ -1,41 +1,38 @@
-import * as fs from 'fs';
-import * as path from 'path';
+export type MemoizedFn<T extends (...args: any[]) => any> = (
+  ...args: Parameters<T>
+) => ReturnType<T>;
 
-export interface LoggerOptions {
-    logDir: string;
-    maxFileSize: number;
-    maxFiles: number;
-}
-
-export function setupLogger(options: LoggerOptions): (message: string) => void {
-    if (!fs.existsSync(options.logDir)) {
-        fs.mkdirSync(options.logDir, { recursive: true });
+export const memoize = <T extends (...args: any[]) => any>(fn: T): MemoizedFn<T> => {
+  const cache = new Map<string, ReturnType<T>>();
+  return (...args: Parameters<T>): ReturnType<T> => {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) {
+      return cache.get(key)!;
     }
+    const result = fn(...args);
+    cache.set(key, result);
+    return result;
+  };
+};
 
-    const logFile = path.join(options.logDir, 'app.log');
+export const throttle = <T extends (...args: any[]) => void>(
+  fn: T,
+  limit: number
+): ((...args: Parameters<T>) => void) => {
+  let inThrottle = false;
+  return (...args: Parameters<T>) => {
+    if (!inThrottle) {
+      fn(...args);
+      inThrottle = true;
+      setTimeout(() => (inThrottle = false), limit);
+    }
+  };
+};
 
-    return (message: string): void => {
-        const timestamp = new Date().toISOString();
-        const logEntry = `[${timestamp}] ${message}\n`;
-
-        if (fs.existsSync(logFile)) {
-            const stats = fs.statSync(logFile);
-            if (stats.size >= options.maxFileSize) {
-                for (let i = options.maxFiles - 1; i >= 1; i--) {
-                    const current = path.join(options.logDir, `app.${i}.log`);
-                    const next = path.join(options.logDir, `app.${i + 1}.log`);
-                    if (fs.existsSync(current)) {
-                        if (i === options.maxFiles - 1) {
-                            fs.unlinkSync(current);
-                        } else {
-                            fs.renameSync(current, next);
-                        }
-                    }
-                }
-                fs.renameSync(logFile, path.join(options.logDir, 'app.1.log'));
-            }
-        }
-
-        fs.appendFileSync(logFile, logEntry, 'utf8');
-    };
-}
+export const chunk = <T>(array: T[], size: number): T[][] => {
+  const result: T[][] = [];
+  for (let i = 0; i < array.length; i += size) {
+    result.push(array.slice(i, i + size));
+  }
+  return result;
+};
