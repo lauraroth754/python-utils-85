@@ -1,31 +1,22 @@
-export type DataMap = Record<string, unknown>;
+export interface RetryOptions {
+  maxRetries?: number;
+  delayMs?: number;
+}
 
-export const normalizeKeys = <T extends DataMap>(data: T): Record<string, unknown> => {
-  return Object.entries(data).reduce((acc, [key, value]) => {
-    const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '_');
-    acc[normalizedKey] = value;
-    return acc;
-  }, {} as Record<string, unknown>);
-};
-
-export const chunkArray = <T>(array: T[], size: number): T[][] => {
-  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
-};
-
-export const pick = <T extends DataMap, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
-  return keys.reduce((acc, key) => {
-    if (key in obj) {
-      acc[key] = obj[key];
+export async function withRetry<T>(
+  operation: () => Promise<T>,
+  { maxRetries = 3, delayMs = 1000 }: RetryOptions = {}
+): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxRetries) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
     }
-    return acc;
-  }, {} as Pick<T, K>);
-};
-
-export const isEmpty = (value: unknown): boolean => {
-  if (value === null || value === undefined) return true;
-  if (Array.isArray(value)) return value.length === 0;
-  if (typeof value === 'object') return Object.keys(value as object).length === 0;
-  return value === '';
-};
+  }
+  throw lastError;
+}
