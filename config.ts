@@ -1,26 +1,30 @@
-export interface ConfigOptions {
-  readonly [key: string]: unknown;
+export interface AppConfig {
+  version: string;
+  debug: boolean;
+  timeout: number;
+  retryAttempts: number;
 }
 
-export interface LoadConfigOptions<T extends ConfigOptions> {
-  readonly defaults: T;
-  readonly overrides?: Partial<T>;
+export const DEFAULT_CONFIG: AppConfig = {
+  version: "1.0.0",
+  debug: false,
+  timeout: 5000,
+  retryAttempts: 3,
+};
+
+/**
+ * Merges user configuration with defaults.
+ */
+export function createConfig(overrides: Partial<AppConfig> = {}): AppConfig {
+  return {
+    ...DEFAULT_CONFIG,
+    ...overrides,
+  };
 }
 
-export function loadConfig<T extends ConfigOptions>(options: LoadConfigOptions<T>): T {
-  const result: Record<string, unknown> = { ...options.defaults };
-
-  if (options.overrides) {
-    for (const [key, value] of Object.entries(options.overrides)) {
-      if (value !== undefined) {
-        result[key] = value;
-      }
-    }
-  }
-
-  return result as T;
-}
-
-export function mergeConfig<T extends ConfigOptions>(base: T, extension: Partial<T>): T {
-  return loadConfig({ defaults: base, overrides: extension });
+/**
+ * Validates timeout settings range.
+ */
+export function validateTimeout(timeout: number): boolean {
+  return timeout >= 0 && timeout <= 60000;
 }
