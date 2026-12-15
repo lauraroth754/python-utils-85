@@ -1,43 +1,29 @@
-export type Primitive = string | number | boolean | null | undefined;
+export const chunkArray = <T>(array: T[], size: number): T[][] => {
+  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
+    array.slice(i * size, i * size + size)
+  );
+};
 
-export type NestedArray<T> = Array<T | NestedArray<T>>;
+export const debounce = <T extends (...args: any[]) => any>(fn: T, ms: number) => {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<T>) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), ms);
+  };
+};
 
-export function ensureArray<T>(value: T | T[] | NestedArray<T>): T[] {
-  if (value === null || value === undefined) {
-    return [];
-  }
-  if (Array.isArray(value)) {
-    return value.reduce<T[]>((acc, item) => {
-      if (Array.isArray(item)) {
-        return acc.concat(ensureArray(item as T | T[] | NestedArray<T>));
-      }
-      if (item !== null && item !== undefined) {
-        acc.push(item as T);
-      }
-      return acc;
-    }, []);
-  }
-  return [value as T];
-}
+export const isNotEmpty = <T>(value: T | null | undefined): value is T => {
+  return value !== null && value !== undefined;
+};
 
-export function compactObject<T extends Record<string, any>>(obj: T): Partial<T> {
-  const result: Partial<T> = {};
-  for (const key of Object.keys(obj) as Array<keyof T>) {
-    const value = obj[key];
-    if (value !== null && value !== undefined && value !== '') {
-      result[key] = value;
-    }
-  }
+export const sleep = (ms: number): Promise<void> => {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+};
+
+export const pick = <T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
+  const result = {} as Pick<T, K>;
+  keys.forEach((key) => {
+    if (key in obj) result[key] = obj[key];
+  });
   return result;
-}
-
-export function chunk<T>(array: T[], size: number): T[][] {
-  if (size <= 0) {
-    throw new Error('Chunk size must be greater than zero');
-  }
-  const result: T[][] = [];
-  for (let i = 0; i < array.length; i += size) {
-    result.push(array.slice(i, i + size));
-  }
-  return result;
-}
+};
