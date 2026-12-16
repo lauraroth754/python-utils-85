@@ -1,30 +1,32 @@
 export interface AppConfig {
-  version: string;
-  debug: boolean;
-  timeout: number;
-  retryAttempts: number;
+  readonly environment: 'development' | 'production';
+  readonly retryAttempts: number;
+  readonly timeoutMs: number;
 }
 
-export const DEFAULT_CONFIG: AppConfig = {
-  version: "1.0.0",
-  debug: false,
-  timeout: 5000,
+/**
+ * Application configuration management for python-utils-85
+ */
+export const defaultConfig: AppConfig = {
+  environment: 'production',
   retryAttempts: 3,
+  timeoutMs: 5000
 };
 
 /**
- * Merges user configuration with defaults.
+ * Validates application configuration integrity
+ * @param config - The configuration object to validate
+ * @returns boolean indicating validity
  */
-export function createConfig(overrides: Partial<AppConfig> = {}): AppConfig {
-  return {
-    ...DEFAULT_CONFIG,
-    ...overrides,
-  };
+export function validateConfig(config: AppConfig): boolean {
+  return config.retryAttempts >= 0 && config.timeoutMs > 0;
 }
 
 /**
- * Validates timeout settings range.
+ * Merges partial config with default settings
+ * @param overrides - Partial configuration values
+ * @returns Combined application configuration
  */
-export function validateTimeout(timeout: number): boolean {
-  return timeout >= 0 && timeout <= 60000;
+export function createConfig(overrides: Partial<AppConfig>): AppConfig {
+  return { ...defaultConfig, ...overrides };
 }
