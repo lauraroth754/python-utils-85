@@ -1,34 +1,36 @@
-export type Processor<T> = (item: T) => T;
+export type DataMap<T> = Record<string, T>;
 
-export class MemoizedExecutor {
-  private cache = new Map<string, any>();
+export const deepClone = <T>(obj: T): T => {
+  return JSON.parse(JSON.stringify(obj));
+};
 
-  public execute<T, R>(key: string, fn: (args: T) => R, args: T): R {
-    if (this.cache.has(key)) {
-      return this.cache.get(key);
+export const pick = <T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
+  const result = {} as Pick<T, K>;
+  keys.forEach((key) => {
+    if (key in obj) {
+      result[key] = obj[key];
     }
-    const result = fn(args);
-    this.cache.set(key, result);
-    return result;
-  }
-
-  public clear(): void {
-    this.cache.clear();
-  }
-}
-
-export const batchProcess = <T>(items: T[], batchSize: number): T[][] => {
-  const result: T[][] = [];
-  for (let i = 0; i < items.length; i += batchSize) {
-    result.push(items.slice(i, i + batchSize));
-  }
+  });
   return result;
 };
 
-export const debounce = <T extends (...args: any[]) => void>(fn: T, delay: number) => {
-  let timeoutId: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
-  };
+export const groupBy = <T>(array: T[], key: keyof T): DataMap<T[]> => {
+  return array.reduce((acc, item) => {
+    const groupKey = String(item[key]);
+    if (!acc[groupKey]) {
+      acc[groupKey] = [];
+    }
+    acc[groupKey].push(item);
+    return acc;
+  }, {} as DataMap<T[]>);
+};
+
+export const isNotEmpty = <T>(value: T | null | undefined): value is T => {
+  return value !== null && value !== undefined;
+};
+
+export const chunk = <T>(array: T[], size: number): T[][] => {
+  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
+    array.slice(i * size, i * size + size)
+  );
 };
