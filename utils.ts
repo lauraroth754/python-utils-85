@@ -1,36 +1,43 @@
-export type DataMap<T> = Record<string, T>;
-
-export const deepClone = <T>(obj: T): T => {
-  return JSON.parse(JSON.stringify(obj));
+export type CacheEntry<T> = {
+  value: T;
+  timestamp: number;
 };
 
-export const pick = <T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> => {
-  const result = {} as Pick<T, K>;
-  keys.forEach((key) => {
-    if (key in obj) {
-      result[key] = obj[key];
+export class Memoizer {
+  private cache = new Map<string, CacheEntry<any>>();
+  private readonly ttl: number;
+
+  constructor(ttlMs: number = 300000) {
+    this.ttl = ttlMs;
+  }
+
+  public get<T>(key: string, producer: () => T): T {
+    const now = Date.now();
+    const entry = this.cache.get(key);
+
+    if (entry && now - entry.timestamp < this.ttl) {
+      return entry.value as T;
     }
-  });
-  return result;
-};
 
-export const groupBy = <T>(array: T[], key: keyof T): DataMap<T[]> => {
-  return array.reduce((acc, item) => {
-    const groupKey = String(item[key]);
-    if (!acc[groupKey]) {
-      acc[groupKey] = [];
+    const value = producer();
+    this.cache.set(key, { value, timestamp: now });
+    return value;
+  }
+
+  public clear(): void {
+    this.cache.clear();
+  }
+}
+
+export const memoize = <T>(fn: (...args: any[]) => T) => {
+  const cache = new Map<string, T>();
+  return (...args: any[]): T => {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) {
+      return cache.get(key)!;
     }
-    acc[groupKey].push(item);
-    return acc;
-  }, {} as DataMap<T[]>);
-};
-
-export const isNotEmpty = <T>(value: T | null | undefined): value is T => {
-  return value !== null && value !== undefined;
-};
-
-export const chunk = <T>(array: T[], size: number): T[][] => {
-  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
+    const result = fn(...args);
+    cache.set(key, result);
+    return result;
+  };
 };
