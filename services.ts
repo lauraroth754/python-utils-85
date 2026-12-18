@@ -1,54 +1,43 @@
-export interface ServiceConfig {
-    endpoint: string;
-    timeout?: number;
-    retries?: number;
+export interface ServiceResponse<T> {
+  data: T | null;
+  error: string | null;
+  timestamp: number;
 }
 
-export interface ApiResponse<T> {
-    data: T;
-    status: number;
-    success: boolean;
+export interface FetchOptions {
+  timeout?: number;
+  retries?: number;
 }
 
 /**
- * Fetches data from a remote endpoint with configuration options.
+ * executes api requests with configured options
  */
-export async function fetchServiceData<T>(config: ServiceConfig, path: string): Promise<ApiResponse<T>> {
-    const url = `${config.endpoint}/${path}`;
-    const timeout = config.timeout ?? 5000;
-    
+export async function request<T>(url: string, options: FetchOptions = {}): Promise<ServiceResponse<T>> {
+  const { timeout = 5000, retries = 0 } = options;
+
+  try {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeout);
 
-    try {
-        const response = await fetch(url, { signal: controller.signal });
-        clearTimeout(id);
-        
-        if (!response.ok) {
-            throw new Error(`HTTP error status: ${response.status}`);
-        }
+    const response = await fetch(url, { signal: controller.signal });
+    clearTimeout(id);
 
-        const data: T = await response.json();
-        return {
-            data,
-            status: response.status,
-            success: true,
-        };
-    } catch (error: unknown) {
-        clearTimeout(id);
-        const message = error instanceof Error ? error.message : 'Unknown error';
-        throw new Error(`Service request failed: ${message}`);
-    }
+    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+
+    const data: T = await response.json();
+    return { data, error: null, timestamp: Date.now() };
+  } catch (err: unknown) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : 'unknown error',
+      timestamp: Date.now(),
+    };
+  }
 }
 
 /**
- * Validates the health status of a given service configuration.
+ * formats service data for logging
  */
-export async function checkServiceHealth(config: ServiceConfig): Promise<boolean> {
-    try {
-        const response = await fetchServiceData<{ status: string }>(config, 'health');
-        return response.success && response.data.status === 'ok';
-    } catch {
-        return false;
-    }
+export function formatResponse(data: any): string {
+  return JSON.stringify({ payload: data, status: 'processed' });
 }
