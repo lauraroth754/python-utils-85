@@ -1,43 +1,35 @@
-export interface ServiceResponse<T> {
-  data: T | null;
-  error: string | null;
-  timestamp: number;
+import * as fs from 'fs';
+import * as path from 'path';
+
+interface LoggerConfig {
+  filePath: string;
+  maxSizeMb: number;
 }
 
-export interface FetchOptions {
-  timeout?: number;
-  retries?: number;
-}
+export const setupRotatingLogger = (config: LoggerConfig) => {
+  const logFile = path.resolve(config.filePath);
 
-/**
- * executes api requests with configured options
- */
-export async function request<T>(url: string, options: FetchOptions = {}): Promise<ServiceResponse<T>> {
-  const { timeout = 5000, retries = 0 } = options;
+  const checkRotation = () => {
+    if (fs.existsSync(logFile)) {
+      const stats = fs.statSync(logFile);
+      if (stats.size > config.maxSizeMb * 1024 * 1024) {
+        const backup = `${logFile}.${Date.now()}.old`;
+        fs.renameSync(logFile, backup);
+      }
+    }
+  };
 
-  try {
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), timeout);
+  return {
+    log: (message: string) => {
+      checkRotation();
+      const timestamp = new Date().toISOString();
+      const entry = `[${timestamp}] ${message}\n`;
+      fs.appendFileSync(logFile, entry);
+    }
+  };
+};
 
-    const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(id);
-
-    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-
-    const data: T = await response.json();
-    return { data, error: null, timestamp: Date.now() };
-  } catch (err: unknown) {
-    return {
-      data: null,
-      error: err instanceof Error ? err.message : 'unknown error',
-      timestamp: Date.now(),
-    };
-  }
-}
-
-/**
- * formats service data for logging
- */
-export function formatResponse(data: any): string {
-  return JSON.stringify({ payload: data, status: 'processed' });
-}
+export const logger = setupRotatingLogger({
+  filePath: 'app.log',
+  maxSizeMb: 5
+});
