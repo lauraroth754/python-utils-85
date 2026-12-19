@@ -1,30 +1,38 @@
-export class PythonUtilsError extends Error {
-  constructor(public message: string, public code: string) {
-    super(message);
-    this.name = 'PythonUtilsError';
-  }
+export type Primitive = string | number | boolean | null | undefined;
+
+export type JsonObject = {
+    [key: string]: Primitive | JsonObject | JsonArray;
+};
+
+export type JsonArray = Array<Primitive | JsonObject | JsonArray>;
+
+export type Dict<T = any> = Record<string, T>;
+
+export type Predicate<T> = (value: T) => boolean;
+
+export type Comparator<T> = (a: T, b: T) => number;
+
+export interface Result<T, E = Error> {
+    success: boolean;
+    value?: T;
+    error?: E;
 }
 
-export type Result<T> = { success: true; data: T } | { success: false; error: PythonUtilsError };
+export class PythonUtilsError extends Error {
+    constructor(message: string, public readonly code: string = "UNKNOWN_ERROR") {
+        super(message);
+        this.name = "PythonUtilsError";
+        Object.setPrototypeOf(this, PythonUtilsError.prototype);
+    }
+}
 
-export const handleExecution = <T>(fn: () => T): Result<T> => {
-  try {
-    return { success: true, data: fn() };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown execution error';
-    return {
-      success: false,
-      error: new PythonUtilsError(message, 'EXECUTION_FAILURE'),
-    };
-  }
-};
+export function isDict(value: unknown): value is Dict {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
-export const validateInput = (input: unknown): Result<string> => {
-  if (input === null || input === undefined) {
-    return { success: false, error: new PythonUtilsError('Input is null or undefined', 'INVALID_INPUT') };
-  }
-  if (typeof input !== 'string') {
-    return { success: false, error: new PythonUtilsError('Input must be a string', 'INVALID_TYPE') };
-  }
-  return { success: true, data: input };
-};
+export function ensureError(error: unknown): Error {
+    if (error instanceof Error) {
+        return error;
+    }
+    return new PythonUtilsError(String(error), "NON_ERROR_EXCEPTION");
+}
