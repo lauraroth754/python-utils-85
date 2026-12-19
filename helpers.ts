@@ -1,28 +1,27 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import { createLogger, format, transports, Logger } from 'winston';
-import 'winston-daily-rotate-file';
+export function chunk<T>(array: T[], size: number): T[][] {
+    if (size <= 0) throw new Error('Size must be greater than zero');
+    const result: T[][] = [];
+    for (let i = 0; i < array.length; i += size) {
+        result.push(array.slice(i, i + size));
+    }
+    return result;
+}
 
-export const setupLogger = (logDir: string, filename: string): Logger => {
-  if (!fs.existsSync(logDir)) {
-    fs.mkdirSync(logDir, { recursive: true });
-  }
+export function compact<T>(array: (T | null | undefined | false | 0 | '')[]): T[] {
+    return array.filter((item): item is T => Boolean(item));
+}
 
-  return createLogger({
-    level: 'info',
-    format: format.combine(
-      format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-      format.json()
-    ),
-    transports: [
-      new transports.Console(),
-      new (transports as any).DailyRotateFile({
-        filename: path.join(logDir, `${filename}-%DATE%.log`),
-        datePattern: 'YYYY-MM-DD',
-        zippedArchive: true,
-        maxSize: '20m',
-        maxFiles: '14d'
-      })
-    ]
-  });
-};
+export function groupBy<T, K extends keyof any>(array: T[], key: (item: T) => K): Record<K, T[]> {
+    return array.reduce((acc, item) => {
+        const groupKey = key(item);
+        if (!acc[groupKey]) {
+            acc[groupKey] = [];
+        }
+        acc[groupKey].push(item);
+        return acc;
+    }, {} as Record<K, T[]>);
+}
+
+export function unique<T>(array: T[]): T[] {
+    return Array.from(new Set(array));
+}
