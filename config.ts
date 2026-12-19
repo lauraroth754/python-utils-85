@@ -1,17 +1,28 @@
-export interface Config {
-  port: number;
-  host: string;
-  debug: boolean;
+export interface AppConfig {
+  readonly env: 'development' | 'production' | 'testing';
+  readonly retryAttempts: number;
+  readonly timeoutMs: number;
 }
 
-const DEFAULTS: Config = {
-  port: 8000,
-  host: 'localhost',
-  debug: false,
+export const defaultConfig: AppConfig = {
+  env: 'development',
+  retryAttempts: 3,
+  timeoutMs: 5000,
 };
 
-export function loadConfig(overrides: Partial<Config> = {}): Config {
-  const env = {
-    port: process.env.PORT ? Number(process.env.PORT) : undefined,
-    host: process.env.HOST,
-    debug: process.env.DEBUG ? process.env.DEBUG === 'true' : undefined
+/**
+ * Merges partial config with defaults
+ */
+export function createConfig(overrides: Partial<AppConfig> = {}): AppConfig {
+  return {
+    ...defaultConfig,
+    ...overrides,
+  };
+}
+
+/**
+ * Validates environment settings
+ */
+export function isValidEnv(env: string): env is AppConfig['env'] {
+  return ['development', 'production', 'testing'].includes(env);
+}
