@@ -1,22 +1,28 @@
-export interface RetryOptions {
-  maxRetries?: number;
-  delayMs?: number;
-}
+import * as fs from 'fs';
+import * as path from 'path';
+import { createLogger, format, transports, Logger } from 'winston';
+import 'winston-daily-rotate-file';
 
-export async function withRetry<T>(
-  operation: () => Promise<T>,
-  { maxRetries = 3, delayMs = 1000 }: RetryOptions = {}
-): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await operation();
-    } catch (error) {
-      lastError = error;
-      if (attempt < maxRetries) {
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
-      }
-    }
+export const setupLogger = (logDir: string, filename: string): Logger => {
+  if (!fs.existsSync(logDir)) {
+    fs.mkdirSync(logDir, { recursive: true });
   }
-  throw lastError;
-}
+
+  return createLogger({
+    level: 'info',
+    format: format.combine(
+      format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+      format.json()
+    ),
+    transports: [
+      new transports.Console(),
+      new (transports as any).DailyRotateFile({
+        filename: path.join(logDir, `${filename}-%DATE%.log`),
+        datePattern: 'YYYY-MM-DD',
+        zippedArchive: true,
+        maxSize: '20m',
+        maxFiles: '14d'
+      })
+    ]
+  });
+};
