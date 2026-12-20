@@ -1,35 +1,38 @@
-import * as fs from 'fs';
-import * as path from 'path';
-
-interface LoggerConfig {
-  filePath: string;
-  maxSizeMb: number;
+export class PythonProcessError extends Error {
+  constructor(public code: number, message: string) {
+    super(message);
+    this.name = 'PythonProcessError';
+  }
 }
 
-export const setupRotatingLogger = (config: LoggerConfig) => {
-  const logFile = path.resolve(config.filePath);
+export interface ExecutionResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+}
 
-  const checkRotation = () => {
-    if (fs.existsSync(logFile)) {
-      const stats = fs.statSync(logFile);
-      if (stats.size > config.maxSizeMb * 1024 * 1024) {
-        const backup = `${logFile}.${Date.now()}.old`;
-        fs.renameSync(logFile, backup);
-      }
-    }
-  };
+export const runPythonScript = async (scriptPath: string, args: string[]): Promise<ExecutionResult> => {
+  if (!scriptPath) {
+    throw new Error('Script path is required');
+  }
 
-  return {
-    log: (message: string) => {
-      checkRotation();
-      const timestamp = new Date().toISOString();
-      const entry = `[${timestamp}] ${message}\n`;
-      fs.appendFileSync(logFile, entry);
+  try {
+    const response = await fetch('/api/python/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scriptPath, args })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new PythonProcessError(response.status, errorData.message || 'Execution failed');
     }
-  };
+
+    return await response.json();
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw new Error('Network or connectivity issue occurred');
+    }
+    throw error;
+  }
 };
-
-export const logger = setupRotatingLogger({
-  filePath: 'app.log',
-  maxSizeMb: 5
-});
