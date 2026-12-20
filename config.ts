@@ -1,33 +1,23 @@
 export interface AppConfig {
-  version: string;
-  timeout: number;
-  retryLimit: number;
-  environment: 'development' | 'production';
+  host: string;
+  port: number;
+  debug: boolean;
 }
 
-export const DEFAULT_CONFIG: AppConfig = {
-  version: '1.0.0',
-  timeout: 5000,
-  retryLimit: 3,
-  environment: 'development',
+const defaults: AppConfig = {
+  host: 'localhost',
+  port: 8080,
+  debug: false,
 };
 
-export class ConfigManager {
-  private static config: AppConfig = { ...DEFAULT_CONFIG };
+export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
+  return { ...defaults, ...overrides };
+}
 
-  static get<K extends keyof AppConfig>(key: K): AppConfig[K] {
-    return this.config[key];
-  }
-
-  static set<K extends keyof AppConfig>(key: K, value: AppConfig[K]): void {
-    this.config[key] = value;
-  }
-
-  static update(newConfig: Partial<AppConfig>): void {
-    this.config = { ...this.config, ...newConfig };
-  }
-
-  static reset(): void {
-    this.config = { ...DEFAULT_CONFIG };
-  }
+export function loadFromEnv(): AppConfig {
+  return {
+    host: process.env.APP_HOST || defaults.host,
+    port: parseInt(process.env.APP_PORT || '', 10) || defaults.port,
+    debug: process.env.APP_DEBUG === 'true' || defaults.debug,
+  };
 }
