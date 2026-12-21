@@ -1,38 +1,26 @@
-export class PythonProcessError extends Error {
-  constructor(public code: number, message: string) {
-    super(message);
-    this.name = 'PythonProcessError';
-  }
+export interface RetryConfig {
+  retries: number;
+  delayMs: number;
+  backoffFactor: number;
 }
 
-export interface ExecutionResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number;
+export async function retryOperation<T>(
+  operation: () => Promise<T>,
+  config: RetryConfig = { retries: 3, delayMs: 1000, backoffFactor: 2 }
+): Promise<T> {
+  let attempt = 0;
+  let currentDelay = config.delayMs;
+
+  while (true) {
+    try {
+      return await operation();
+    } catch (error) {
+      attempt++;
+      if (attempt >= config.retries) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, currentDelay));
+      currentDelay *= config.backoffFactor;
+    }
+  }
 }
-
-export const runPythonScript = async (scriptPath: string, args: string[]): Promise<ExecutionResult> => {
-  if (!scriptPath) {
-    throw new Error('Script path is required');
-  }
-
-  try {
-    const response = await fetch('/api/python/execute', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scriptPath, args })
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new PythonProcessError(response.status, errorData.message || 'Execution failed');
-    }
-
-    return await response.json();
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new Error('Network or connectivity issue occurred');
-    }
-    throw error;
-  }
-};
