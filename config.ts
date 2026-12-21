@@ -1,23 +1,33 @@
-export interface Config {
-  host: string;
-  port: number;
-  debug: boolean;
+export interface AppConfig {
+  readonly environment: 'development' | 'production';
+  readonly retryAttempts: number;
+  readonly timeoutMs: number;
+  readonly debug: boolean;
 }
 
-const defaults: Config = {
-  host: 'localhost',
-  port: 8080,
-  debug: false,
+/**
+ * Application configuration management for python-utils-85
+ */
+export const defaultConfig: AppConfig = {
+  environment: 'development',
+  retryAttempts: 3,
+  timeoutMs: 5000,
+  debug: true,
 };
 
-export const loadConfig = (overrides: Partial<Config> = {}): Config => {
-  return { ...defaults, ...overrides };
-};
-
-export const loadConfigFromEnv = (): Config => {
+/**
+ * Merges partial config with default values
+ */
+export function createConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   return {
-    host: process.env.APP_HOST || defaults.host,
-    port: parseInt(process.env.APP_PORT || '', 10) || defaults.port,
-    debug: process.env.APP_DEBUG === 'true' || defaults.debug,
+    ...defaultConfig,
+    ...overrides,
   };
-};
+}
+
+/**
+ * Validates provided configuration object
+ */
+export function validateConfig(config: AppConfig): boolean {
+  return config.retryAttempts >= 0 && config.timeoutMs > 0;
+}
