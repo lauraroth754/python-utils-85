@@ -1,32 +1,26 @@
-export class PythonUtilsError extends Error {
-  constructor(public message: string, public code?: string) {
-    super(message);
-    this.name = 'PythonUtilsError';
-  }
-}
+export const chunk = <T>(array: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
+    array.slice(i * size, i * size + size)
+  );
 
-export const safeExecute = <T>(fn: () => T, fallback: T): T => {
-  try {
-    return fn();
-  } catch (error) {
-    return fallback;
-  }
+export const debounce = <F extends (...args: any[]) => void>(fn: F, ms: number) => {
+  let timeout: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<F>) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn(...args), ms);
+  };
 };
 
-export const validateInput = (input: unknown): void => {
-  if (input === null || input === undefined) {
-    throw new PythonUtilsError('Input cannot be null or undefined', 'ERR_NULL_INPUT');
-  }
-};
+export const pick = <T, K extends keyof T>(obj: T, keys: K[]): Pick<T, K> =>
+  keys.reduce((acc, key) => {
+    if (key in obj) acc[key] = obj[key];
+    return acc;
+  }, {} as Pick<T, K>);
 
-export const retryOperation = async <T>(
-  fn: () => Promise<T>,
-  retries: number = 3
-): Promise<T> => {
-  try {
-    return await fn();
-  } catch (error) {
-    if (retries <= 0) throw error;
-    return await retryOperation(fn, retries - 1);
-  }
-};
+export const wait = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+export const sleep = async (ms: number): Promise<void> => await wait(ms);
+
+export const isEmpty = (obj: object): boolean =>
+  Object.keys(obj).length === 0 && obj.constructor === Object;
