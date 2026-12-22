@@ -1,57 +1,35 @@
-import * as fs from 'fs';
-import * as path from 'path';
-
-export interface LoggerConfig {
-    logDir: string;
-    maxSizeMB: number;
-    maxFiles: number;
+export function isNone(value: unknown): boolean {
+    return value === null || value === undefined;
 }
 
-export class Logger {
-    private logFilePath: string;
-    private maxSize: number;
-    private maxFiles: number;
-
-    constructor(config: LoggerConfig) {
-        this.logFilePath = path.join(config.logDir, 'app.log');
-        this.maxSize = config.maxSizeMB * 1024 * 1024;
-        this.maxFiles = config.maxFiles;
-        if (!fs.existsSync(config.logDir)) {
-            fs.mkdirSync(config.logDir, { recursive: true });
-        }
+export function ensureList<T>(value: T | T[] | null | undefined): T[] {
+    if (isNone(value)) {
+        return [];
     }
+    return Array.isArray(value) ? value : [value];
+}
 
-    public info(message: string): void {
-        this.write('INFO', message);
+export function chunk<T>(array: T[], size: number): T[][] {
+    if (size <= 0) {
+        throw new Error('Chunk size must be greater than zero');
     }
-
-    public error(message: string): void {
-        this.write('ERROR', message);
+    const result: T[][] = [];
+    for (let i = 0; i < array.length; i += size) {
+        result.push(array.slice(i, i + size));
     }
+    return result;
+}
 
-    private write(level: string, message: string): void {
-        const timestamp = new Date().toISOString();
-        const logEntry = `[${timestamp}] [${level}] ${message}\n`;
-        this.rotateIfNeeded(Buffer.byteLength(logEntry, 'utf8'));
-        fs.appendFileSync(this.logFilePath, logEntry, 'utf8');
-    }
+export function compact<T>(array: (T | null | undefined)[]): T[] {
+    return array.filter((item): item is T => !isNone(item));
+}
 
-    private rotateIfNeeded(incomingBytes: number): void {
-        if (!fs.existsSync(this.logFilePath)) return;
-        const stats = fs.statSync(this.logFilePath);
-        if (stats.size + incomingBytes <= this.maxSize) return;
-
-        for (let i = this.maxFiles - 1; i >= 1; i--) {
-            const current = `${this.logFilePath}.${i}`;
-            const next = `${this.logFilePath}.${i + 1}`;
-            if (fs.existsSync(current)) {
-                if (i === this.maxFiles - 1) {
-                    fs.unlinkSync(current);
-                } else {
-                    fs.renameSync(current, next);
-                }
-            }
-        }
-        fs.renameSync(this.logFilePath, `${this.logFilePath}.1`);
-    }
+export function slugify(text: string): string {
+    return text
+        .toString()
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/[^\w-]+/g, '')
+        .replace(/--+/g, '-');
 }
