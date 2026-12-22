@@ -1,35 +1,24 @@
-export function isNone(value: unknown): boolean {
-    return value === null || value === undefined;
-}
-
-export function ensureList<T>(value: T | T[] | null | undefined): T[] {
-    if (isNone(value)) {
-        return [];
-    }
-    return Array.isArray(value) ? value : [value];
-}
-
-export function chunk<T>(array: T[], size: number): T[][] {
-    if (size <= 0) {
-        throw new Error('Chunk size must be greater than zero');
-    }
-    const result: T[][] = [];
-    for (let i = 0; i < array.length; i += size) {
-        result.push(array.slice(i, i + size));
-    }
+export function memoize<T extends (...args: any[]) => any>(fn: T): T {
+  const cache = new Map<string, ReturnType<T>>();
+  return ((...args: Parameters<T>): ReturnType<T> => {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) return cache.get(key)!;
+    const result = fn(...args);
+    cache.set(key, result);
     return result;
+  }) as T;
 }
 
-export function compact<T>(array: (T | null | undefined)[]): T[] {
-    return array.filter((item): item is T => !isNone(item));
+export function debounce<T extends (...args: any[]) => void>(fn: T, delay: number): (...args: Parameters<T>) => void {
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  return (...args: Parameters<T>) => {
+    if (timeoutId) clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), delay);
+  };
 }
 
-export function slugify(text: string): string {
-    return text
-        .toString()
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, '-')
-        .replace(/[^\w-]+/g, '')
-        .replace(/--+/g, '-');
+export function chunkArray<T>(array: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
+    array.slice(i * size, i * size + size)
+  );
 }
