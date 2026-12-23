@@ -1,24 +1,32 @@
-export interface RetryOptions {
-  maxAttempts: number;
-  delayMs: number;
+export function isNone(value: unknown): value is null | undefined {
+    return value === null || value === undefined;
 }
 
-export async function withRetry<T>(
-  operation: () => Promise<T>,
-  options: RetryOptions = { maxAttempts: 3, delayMs: 1000 }
-): Promise<T> {
-  let lastError: unknown;
-
-  for (let attempt = 1; attempt <= options.maxAttempts; attempt++) {
-    try {
-      return await operation();
-    } catch (err) {
-      lastError = err;
-      if (attempt < options.maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, options.delayMs));
-      }
+export function ensureString(value: unknown, fallback: string = ''): string {
+    if (typeof value === 'string') {
+        return value;
     }
-  }
+    if (isNone(value)) {
+        return fallback;
+    }
+    return String(value);
+}
 
-  throw lastError;
+export function chunkArray<T>(array: T[], size: number): T[][] {
+    if (size <= 0) {
+        throw new Error('Chunk size must be greater than zero');
+    }
+    const result: T[][] = [];
+    for (let i = 0; i < array.length; i += size) {
+        result.push(array.slice(i, i + size));
+    }
+    return result;
+}
+
+export function compact<T>(array: (T | null | undefined)[]): T[] {
+    return array.filter((item): item is T => !isNone(item));
+}
+
+export function sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
