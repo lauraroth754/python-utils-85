@@ -1,24 +1,35 @@
-export function memoize<T extends (...args: any[]) => any>(fn: T): T {
-  const cache = new Map<string, ReturnType<T>>();
-  return ((...args: Parameters<T>): ReturnType<T> => {
-    const key = JSON.stringify(args);
-    if (cache.has(key)) return cache.get(key)!;
-    const result = fn(...args);
-    cache.set(key, result);
-    return result;
-  }) as T;
+export interface ProcessingInput {
+  id: string;
+  value: number;
+  metadata?: Record<string, unknown>;
 }
 
-export function debounce<T extends (...args: any[]) => void>(fn: T, delay: number): (...args: Parameters<T>) => void {
-  let timeoutId: ReturnType<typeof setTimeout> | null = null;
-  return (...args: Parameters<T>) => {
-    if (timeoutId) clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
-  };
+export function validateInput(input: unknown): input is ProcessingInput {
+  if (typeof input !== 'object' || input === null) {
+    return false;
+  }
+  
+  const { id, value } = input as Record<string, unknown>;
+  
+  if (typeof id !== 'string' || id.trim() === '') {
+    return false;
+  }
+  
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    return false;
+  }
+  
+  return true;
 }
 
-export function chunkArray<T>(array: T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
+export function processLoop(items: unknown[]): ProcessingInput[] {
+  const validItems: ProcessingInput[] = [];
+  
+  for (const item of items) {
+    if (validateInput(item)) {
+      validItems.push(item);
+    }
+  }
+  
+  return validItems;
 }
