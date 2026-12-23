@@ -1,28 +1,28 @@
-export interface ProcessResult {
-  success: boolean;
-  data: any;
-  error?: string;
+interface ProcessInput {
+  id: string;
+  value: number;
 }
 
-export const executeTask = async (command: string): Promise<ProcessResult> => {
-  try {
-    const response = await fetch('/api/execute', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ command }),
-    });
-    if (!response.ok) throw new Error(`Status ${response.status}`);
-    const data = await response.json();
-    return { success: true, data };
-  } catch (err: any) {
-    return { success: false, data: null, error: err.message };
+export const validateInput = (data: unknown): data is ProcessInput => {
+  if (typeof data !== 'object' || data === null) return false;
+  const d = data as Record<string, unknown>;
+  return typeof d.id === 'string' && typeof d.value === 'number';
+};
+
+export const processMainLoop = (items: unknown[]): void => {
+  for (const item of items) {
+    if (!validateInput(item)) {
+      console.error('invalid item structure encountered', item);
+      continue;
+    }
+    try {
+      executeTask(item);
+    } catch (err) {
+      console.error('task execution failed', err);
+    }
   }
 };
 
-export const batchProcess = async (commands: string[]): Promise<ProcessResult[]> => {
-  return Promise.all(commands.map(executeTask));
-};
-
-export const cleanUpResources = (resourceIds: string[]): void => {
-  resourceIds.forEach((id) => console.debug(`Cleanup operation for ${id}`));
+const executeTask = (item: ProcessInput): void => {
+  console.log(`processing ${item.id} with value ${item.value}`);
 };
