@@ -1,35 +1,32 @@
-export interface ProcessingInput {
-  id: string;
-  value: number;
-  metadata?: Record<string, unknown>;
-}
+const memoizedResults = new Map<string, any>();
 
-export function validateInput(input: unknown): input is ProcessingInput {
-  if (typeof input !== 'object' || input === null) {
-    return false;
-  }
-  
-  const { id, value } = input as Record<string, unknown>;
-  
-  if (typeof id !== 'string' || id.trim() === '') {
-    return false;
-  }
-  
-  if (typeof value !== 'number' || Number.isNaN(value)) {
-    return false;
-  }
-  
-  return true;
-}
-
-export function processLoop(items: unknown[]): ProcessingInput[] {
-  const validItems: ProcessingInput[] = [];
-  
-  for (const item of items) {
-    if (validateInput(item)) {
-      validItems.push(item);
+export const computeOptimized = <T, R>(fn: (args: T) => R, key: string) => {
+  return (args: T): R => {
+    if (memoizedResults.has(key)) {
+      return memoizedResults.get(key);
     }
+    const result = fn(args);
+    memoizedResults.set(key, result);
+    return result;
+  };
+};
+
+export const batchProcess = <T>(items: T[], chunkSize: number = 100): T[][] => {
+  const batches: T[][] = [];
+  for (let i = 0; i < items.length; i += chunkSize) {
+    batches.push(items.slice(i, i + chunkSize));
   }
-  
-  return validItems;
-}
+  return batches;
+};
+
+export const clearCache = (): void => {
+  memoizedResults.clear();
+};
+
+export const debounce = <F extends (...args: any[]) => any>(func: F, wait: number) => {
+  let timeout: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<F>): void => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func(...args), wait);
+  };
+};
