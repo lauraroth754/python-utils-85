@@ -1,32 +1,28 @@
-export function isNone(value: unknown): value is null | undefined {
-    return value === null || value === undefined;
+export interface ProcessResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
 }
 
-export function ensureString(value: unknown, fallback: string = ''): string {
-    if (typeof value === 'string') {
-        return value;
-    }
-    if (isNone(value)) {
-        return fallback;
-    }
-    return String(value);
-}
+export const executeCommand = async (cmd: string, args: string[]): Promise<ProcessResult> => {
+  const process = Bun.spawn([cmd, ...args]);
+  const stdout = await new Response(process.stdout).text();
+  const stderr = await new Response(process.stderr).text();
+  const exitCode = await process.exited;
 
-export function chunkArray<T>(array: T[], size: number): T[][] {
-    if (size <= 0) {
-        throw new Error('Chunk size must be greater than zero');
-    }
-    const result: T[][] = [];
-    for (let i = 0; i < array.length; i += size) {
-        result.push(array.slice(i, i + size));
-    }
-    return result;
-}
+  return { stdout, stderr, exitCode };
+};
 
-export function compact<T>(array: (T | null | undefined)[]): T[] {
-    return array.filter((item): item is T => !isNone(item));
-}
+export const sanitizePath = (input: string): string => {
+  return input.trim().replace(/[^a-zA-Z0-9-_/.]/g, '');
+};
 
-export function sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-}
+export const formatTimestamp = (date: Date): string => {
+  return date.toISOString().replace(/T/, ' ').replace(/\..+/, '');
+};
+
+export const chunkArray = <T>(array: T[], size: number): T[][] => {
+  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
+    array.slice(i * size, i * size + size)
+  );
+};
