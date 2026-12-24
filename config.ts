@@ -1,26 +1,39 @@
 export interface AppConfig {
-  readonly environment: 'development' | 'production';
-  readonly maxRetries: number;
-  readonly timeoutMs: number;
+  maxRetries: number;
+  timeout: number;
+  endpoint: string;
 }
 
-export const defaultConfig: AppConfig = {
-  environment: 'production',
-  maxRetries: 3,
-  timeoutMs: 5000,
+export class ConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
+
+export const validateConfig = (config: Partial<AppConfig>): AppConfig => {
+  if (!config.endpoint || typeof config.endpoint !== 'string') {
+    throw new ConfigError('Invalid or missing endpoint configuration');
+  }
+
+  return {
+    maxRetries: config.maxRetries ?? 3,
+    timeout: config.timeout ?? 5000,
+    endpoint: config.endpoint,
+  };
 };
 
-/**
- * Validates the provided configuration object.
- * @param config - The application configuration to validate.
- * @returns True if valid, otherwise throws an error.
- */
-export function validateConfig(config: AppConfig): boolean {
-  if (config.maxRetries < 0) {
-    throw new Error('maxRetries must be a non-negative integer');
+export const loadConfig = (env: Record<string, string | undefined>): AppConfig => {
+  try {
+    return validateConfig({
+      endpoint: env.API_ENDPOINT,
+      maxRetries: env.MAX_RETRIES ? parseInt(env.MAX_RETRIES, 10) : undefined,
+      timeout: env.TIMEOUT ? parseInt(env.TIMEOUT, 10) : undefined,
+    });
+  } catch (err) {
+    if (err instanceof ConfigError) {
+      throw err;
+    }
+    throw new ConfigError('Unexpected failure during configuration parsing');
   }
-  if (config.timeoutMs < 0) {
-    throw new Error('timeoutMs must be a non-negative integer');
-  }
-  return true;
-}
+};
