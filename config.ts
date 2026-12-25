@@ -1,39 +1,30 @@
-export interface AppConfig {
-  maxRetries: number;
-  timeout: number;
-  endpoint: string;
+export interface Config {
+  host: string;
+  port: number;
+  env: 'development' | 'production' | 'test';
+  retries: number;
+  tags: string[];
 }
 
-export class ConfigError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ConfigError';
+const DEFAULT_CONFIG: Config = {
+  host: '127.0.0.1',
+  port: 8000,
+  env: 'development',
+  retries: 3,
+  tags: ['core'],
+};
+
+export function loadConfig(options: Partial<Config> = {}): Config {
+  const config = { ...DEFAULT_CONFIG, ...options };
+
+  if (options.tags) {
+    config.tags = Array.from(new Set([...DEFAULT_CONFIG.tags, ...options.tags]));
   }
+
+  return config;
 }
 
-export const validateConfig = (config: Partial<AppConfig>): AppConfig => {
-  if (!config.endpoint || typeof config.endpoint !== 'string') {
-    throw new ConfigError('Invalid or missing endpoint configuration');
-  }
-
-  return {
-    maxRetries: config.maxRetries ?? 3,
-    timeout: config.timeout ?? 5000,
-    endpoint: config.endpoint,
-  };
-};
-
-export const loadConfig = (env: Record<string, string | undefined>): AppConfig => {
-  try {
-    return validateConfig({
-      endpoint: env.API_ENDPOINT,
-      maxRetries: env.MAX_RETRIES ? parseInt(env.MAX_RETRIES, 10) : undefined,
-      timeout: env.TIMEOUT ? parseInt(env.TIMEOUT, 10) : undefined,
-    });
-  } catch (err) {
-    if (err instanceof ConfigError) {
-      throw err;
-    }
-    throw new ConfigError('Unexpected failure during configuration parsing');
-  }
-};
+export const config = loadConfig({
+  port: process.env.PORT ? parseInt(process.env.PORT, 10) : undefined,
+  env: (process.env.NODE_ENV as Config['env']) || 'development',
+});
