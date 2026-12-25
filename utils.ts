@@ -1,32 +1,41 @@
-const memoizedResults = new Map<string, any>();
+export interface ProcessingConfig {
+    strict: boolean;
+    maxRetries: number;
+    timeoutMs: number;
+}
 
-export const computeOptimized = <T, R>(fn: (args: T) => R, key: string) => {
-  return (args: T): R => {
-    if (memoizedResults.has(key)) {
-      return memoizedResults.get(key);
+export type InputValue = string | number | boolean | null;
+
+export function validateInput(value: unknown): asserts value is InputValue {
+    if (value === undefined) {
+        throw new TypeError("Undefined input value is not allowed");
     }
-    const result = fn(args);
-    memoizedResults.set(key, result);
-    return result;
-  };
-};
+    
+    const type = typeof value;
+    if (
+        type !== "string" &&
+        type !== "number" &&
+        type !== "boolean" &&
+        value !== null
+    ) {
+        throw new TypeError(`Invalid input type: ${type}`);
+    }
+}
 
-export const batchProcess = <T>(items: T[], chunkSize: number = 100): T[][] => {
-  const batches: T[][] = [];
-  for (let i = 0; i < items.length; i += chunkSize) {
-    batches.push(items.slice(i, i + chunkSize));
-  }
-  return batches;
-};
+export function processInputs(inputs: unknown[], config: ProcessingConfig): InputValue[] {
+    if (!Array.isArray(inputs)) {
+        throw new TypeError("Inputs must be an array");
+    }
 
-export const clearCache = (): void => {
-  memoizedResults.clear();
-};
+    const results: InputValue[] = [];
+    
+    for (const input of inputs) {
+        validateInput(input);
+        if (config.strict && input === null) {
+            continue;
+        }
+        results.push(input);
+    }
 
-export const debounce = <F extends (...args: any[]) => any>(func: F, wait: number) => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<F>): void => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
-  };
-};
+    return results;
+}
