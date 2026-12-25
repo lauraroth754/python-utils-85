@@ -1,28 +1,24 @@
-export interface ProcessResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number | null;
+export interface RetryOptions {
+  maxRetries: number;
+  delayMs: number;
 }
 
-export const executeCommand = async (cmd: string, args: string[]): Promise<ProcessResult> => {
-  const process = Bun.spawn([cmd, ...args]);
-  const stdout = await new Response(process.stdout).text();
-  const stderr = await new Response(process.stderr).text();
-  const exitCode = await process.exited;
+export const withRetry = async <T>(
+  operation: () => Promise<T>,
+  options: RetryOptions = { maxRetries: 3, delayMs: 1000 }
+): Promise<T> => {
+  let lastError: Error | unknown;
 
-  return { stdout, stderr, exitCode };
-};
+  for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
+    try {
+      return await operation();
+    } catch (err) {
+      lastError = err;
+      if (attempt < options.maxRetries) {
+        await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+      }
+    }
+  }
 
-export const sanitizePath = (input: string): string => {
-  return input.trim().replace(/[^a-zA-Z0-9-_/.]/g, '');
-};
-
-export const formatTimestamp = (date: Date): string => {
-  return date.toISOString().replace(/T/, ' ').replace(/\..+/, '');
-};
-
-export const chunkArray = <T>(array: T[], size: number): T[][] => {
-  return Array.from({ length: Math.ceil(array.length / size) }, (_, i) =>
-    array.slice(i * size, i * size + size)
-  );
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 };
