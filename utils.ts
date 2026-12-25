@@ -1,41 +1,32 @@
-export interface ProcessingConfig {
-    strict: boolean;
-    maxRetries: number;
-    timeoutMs: number;
+import * as fs from 'fs';
+import * as path from 'path';
+
+interface LoggerConfig {
+  filepath: string;
+  maxSize: number;
+  maxFiles: number;
 }
 
-export type InputValue = string | number | boolean | null;
+export const createLogger = (config: LoggerConfig) => {
+  const rotate = async () => {
+    const stats = await fs.promises.stat(config.filepath).catch(() => null);
+    if (!stats || stats.size < config.maxSize) return;
 
-export function validateInput(value: unknown): asserts value is InputValue {
-    if (value === undefined) {
-        throw new TypeError("Undefined input value is not allowed");
+    for (let i = config.maxFiles - 1; i >= 0; i--) {
+      const oldPath = i === 0 ? config.filepath : `${config.filepath}.${i}`;
+      const newPath = `${config.filepath}.${i + 1}`;
+      if (fs.existsSync(oldPath)) {
+        await fs.promises.rename(oldPath, newPath);
+      }
     }
-    
-    const type = typeof value;
-    if (
-        type !== "string" &&
-        type !== "number" &&
-        type !== "boolean" &&
-        value !== null
-    ) {
-        throw new TypeError(`Invalid input type: ${type}`);
-    }
-}
+  };
 
-export function processInputs(inputs: unknown[], config: ProcessingConfig): InputValue[] {
-    if (!Array.isArray(inputs)) {
-        throw new TypeError("Inputs must be an array");
+  return {
+    log: async (message: string) => {
+      await rotate();
+      const timestamp = new Date().toISOString();
+      const entry = `[${timestamp}] ${message}\n`;
+      await fs.promises.appendFile(config.filepath, entry);
     }
-
-    const results: InputValue[] = [];
-    
-    for (const input of inputs) {
-        validateInput(input);
-        if (config.strict && input === null) {
-            continue;
-        }
-        results.push(input);
-    }
-
-    return results;
-}
+  };
+};
