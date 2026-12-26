@@ -1,32 +1,39 @@
-import * as fs from 'fs';
-import * as path from 'path';
+export type DataMap = Record<string, unknown>;
 
-interface LoggerConfig {
-  filepath: string;
-  maxSize: number;
-  maxFiles: number;
-}
+export const pick = <T extends DataMap, K extends keyof T>(
+  obj: T,
+  keys: K[]
+): Pick<T, K> => {
+  return keys.reduce((acc, key) => {
+    if (key in obj) acc[key] = obj[key];
+    return acc;
+  }, {} as Pick<T, K>);
+};
 
-export const createLogger = (config: LoggerConfig) => {
-  const rotate = async () => {
-    const stats = await fs.promises.stat(config.filepath).catch(() => null);
-    if (!stats || stats.size < config.maxSize) return;
+export const omit = <T extends DataMap, K extends keyof T>(
+  obj: T,
+  keys: K[]
+): Omit<T, K> => {
+  const result = { ...obj };
+  keys.forEach((key) => delete result[key]);
+  return result as Omit<T, K>;
+};
 
-    for (let i = config.maxFiles - 1; i >= 0; i--) {
-      const oldPath = i === 0 ? config.filepath : `${config.filepath}.${i}`;
-      const newPath = `${config.filepath}.${i + 1}`;
-      if (fs.existsSync(oldPath)) {
-        await fs.promises.rename(oldPath, newPath);
-      }
-    }
+export const isDefined = <T>(value: T | null | undefined): value is T => {
+  return value !== null && value !== undefined;
+};
+
+export const debounce = <F extends (...args: any[]) => void>(
+  fn: F,
+  ms: number
+): ((...args: Parameters<F>) => void) => {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<F>) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), ms);
   };
+};
 
-  return {
-    log: async (message: string) => {
-      await rotate();
-      const timestamp = new Date().toISOString();
-      const entry = `[${timestamp}] ${message}\n`;
-      await fs.promises.appendFile(config.filepath, entry);
-    }
-  };
+export const sleep = (ms: number): Promise<void> => {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 };
