@@ -1,37 +1,37 @@
-export const memoize = <T extends (...args: any[]) => any>(fn: T): T => {
-  const cache = new Map<string, ReturnType<T>>();
-  return ((...args: Parameters<T>): ReturnType<T> => {
-    const key = JSON.stringify(args);
-    if (cache.has(key)) return cache.get(key)!;
-    const result = fn(...args);
-    cache.set(key, result);
-    return result;
-  }) as T;
+export interface ProcessResult {
+  status: number;
+  output: string;
+  error: string | null;
+}
+
+/**
+ * Formats a python-style dictionary string to a JSON object
+ */
+export const parsePythonDict = (input: string): Record<string, unknown> => {
+  const formatted = input.replace(/'/g, '"');
+  return JSON.parse(formatted) as Record<string, unknown>;
 };
 
-export const throttle = <T extends (...args: any[]) => void>(fn: T, limit: number): T => {
-  let inThrottle = false;
-  return ((...args: Parameters<T>) => {
-    if (!inThrottle) {
-      fn(...args);
-      inThrottle = true;
-      setTimeout(() => (inThrottle = false), limit);
-    }
-  }) as T;
+/**
+ * Normalizes path strings to be cross-platform compatible
+ */
+export const normalizePath = (path: string): string => {
+  return path.replace(/\\/g, '/').replace(/\/+/g, '/');
 };
 
-export const debounce = <T extends (...args: any[]) => void>(fn: T, wait: number): T => {
-  let timeout: ReturnType<typeof setTimeout>;
-  return ((...args: Parameters<T>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => fn(...args), wait);
-  }) as T;
+/**
+ * Safely executes a mapping function over nullable items
+ */
+export const mapOrNull = <T, U>(
+  item: T | null | undefined,
+  mapper: (val: T) => U
+): U | null => {
+  return item !== null && item !== undefined ? mapper(item) : null;
 };
 
-export const chunk = <T>(array: T[], size: number): T[][] => {
-  const result: T[][] = [];
-  for (let i = 0; i < array.length; i += size) {
-    result.push(array.slice(i, i + size));
-  }
-  return result;
+/**
+ * Validates that a string matches common python identifier patterns
+ */
+export const isValidIdentifier = (name: string): boolean => {
+  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
 };
