@@ -1,24 +1,37 @@
-export interface RetryOptions {
-  maxRetries: number;
-  delayMs: number;
-}
+export const memoize = <T extends (...args: any[]) => any>(fn: T): T => {
+  const cache = new Map<string, ReturnType<T>>();
+  return ((...args: Parameters<T>): ReturnType<T> => {
+    const key = JSON.stringify(args);
+    if (cache.has(key)) return cache.get(key)!;
+    const result = fn(...args);
+    cache.set(key, result);
+    return result;
+  }) as T;
+};
 
-export const withRetry = async <T>(
-  operation: () => Promise<T>,
-  options: RetryOptions = { maxRetries: 3, delayMs: 1000 }
-): Promise<T> => {
-  let lastError: Error | unknown;
-
-  for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
-    try {
-      return await operation();
-    } catch (err) {
-      lastError = err;
-      if (attempt < options.maxRetries) {
-        await new Promise((resolve) => setTimeout(resolve, options.delayMs));
-      }
+export const throttle = <T extends (...args: any[]) => void>(fn: T, limit: number): T => {
+  let inThrottle = false;
+  return ((...args: Parameters<T>) => {
+    if (!inThrottle) {
+      fn(...args);
+      inThrottle = true;
+      setTimeout(() => (inThrottle = false), limit);
     }
-  }
+  }) as T;
+};
 
-  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+export const debounce = <T extends (...args: any[]) => void>(fn: T, wait: number): T => {
+  let timeout: ReturnType<typeof setTimeout>;
+  return ((...args: Parameters<T>) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn(...args), wait);
+  }) as T;
+};
+
+export const chunk = <T>(array: T[], size: number): T[][] => {
+  const result: T[][] = [];
+  for (let i = 0; i < array.length; i += size) {
+    result.push(array.slice(i, i + size));
+  }
+  return result;
 };
