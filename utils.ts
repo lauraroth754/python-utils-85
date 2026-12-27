@@ -1,36 +1,35 @@
-import * as fs from 'fs';
-import * as path from 'path';
+export const chunk = <T>(arr: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
+    arr.slice(i * size, i * size + size)
+  );
 
-interface LoggerConfig {
-  filename: string;
-  maxSizeBytes: number;
-  maxBackups: number;
-}
+export const delay = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
-export class RotatingLogger {
-  private config: LoggerConfig;
+export const clamp = (val: number, min: number, max: number): number =>
+  Math.min(Math.max(val, min), max);
 
-  constructor(config: LoggerConfig) {
-    this.config = config;
+export const omit = <T extends object, K extends keyof T>(obj: T, keys: K[]): Omit<T, K> => {
+  const clone = { ...obj };
+  keys.forEach((key) => delete clone[key]);
+  return clone;
+};
+
+export const retry = async <T>(fn: () => Promise<T>, retries = 3): Promise<T> => {
+  try {
+    return await fn();
+  } catch (err) {
+    if (retries <= 0) throw err;
+    await delay(100);
+    return retry(fn, retries - 1);
   }
+};
 
-  private rotate(): void {
-    for (let i = this.config.maxBackups - 1; i >= 0; i--) {
-      const source = i === 0 ? this.config.filename : `${this.config.filename}.${i}`;
-      const dest = `${this.config.filename}.${i + 1}`;
-      if (fs.existsSync(source)) fs.renameSync(source, dest);
-    }
-  }
-
-  public log(message: string): void {
-    if (fs.existsSync(this.config.filename)) {
-      const stats = fs.statSync(this.config.filename);
-      if (stats.size >= this.config.maxSizeBytes) {
-        this.rotate();
-      }
-    }
-
-    const entry = `${new Date().toISOString()} - ${message}\n`;
-    fs.appendFileSync(this.config.filename, entry);
-  }
-}
+export const slugify = (text: string): string =>
+  text
+    .toString()
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[^\w-]+/g, '')
+    .replace(/--+/g, '-');
