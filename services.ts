@@ -1,28 +1,31 @@
-interface ProcessInput {
-  id: string;
-  value: number;
+interface ProcessingConfig {
+  input: unknown;
+  maxRetries: number;
 }
 
-export const validateInput = (data: unknown): data is ProcessInput => {
-  if (typeof data !== 'object' || data === null) return false;
-  const d = data as Record<string, unknown>;
-  return typeof d.id === 'string' && typeof d.value === 'number';
-};
-
-export const processMainLoop = (items: unknown[]): void => {
-  for (const item of items) {
-    if (!validateInput(item)) {
-      console.error('invalid item structure encountered', item);
-      continue;
+export class DataProcessor {
+  public process(data: unknown): void {
+    if (!this.isValid(data)) {
+      throw new Error('invalid input schema provided');
     }
-    try {
-      executeTask(item);
-    } catch (err) {
-      console.error('task execution failed', err);
+
+    this.executeLoop(data as string[]);
+  }
+
+  private isValid(data: unknown): data is string[] {
+    return Array.isArray(data) && data.every((i) => typeof i === 'string');
+  }
+
+  private executeLoop(items: string[]): void {
+    for (const item of items) {
+      if (item.length === 0) {
+        continue;
+      }
+      this.performOperation(item);
     }
   }
-};
 
-const executeTask = (item: ProcessInput): void => {
-  console.log(`processing ${item.id} with value ${item.value}`);
-};
+  private performOperation(item: string): void {
+    console.log(`processing: ${item}`);
+  }
+}
