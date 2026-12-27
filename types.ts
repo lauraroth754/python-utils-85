@@ -1,36 +1,39 @@
-export interface PythonProcessConfig {
-  executablePath: string;
-  workingDirectory: string;
-  timeoutMs: number;
-  env?: Record<string, string>;
+export type Primitive = string | number | boolean | null | undefined;
+
+export type JsonValue = Primitive | JsonValue[] | { [key: string]: JsonValue };
+
+export interface Dict<T = any> {
+    [key: string]: T;
 }
 
-export interface ExecutionResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number | null;
-  durationMs: number;
+export type Predicate<T> = (value: T, index: number, array: T[]) => boolean;
+
+export type Mapper<T, U> = (value: T, index: number, array: T[]) => U;
+
+export interface Result<T, E = Error> {
+    success: boolean;
+    data?: T;
+    error?: E;
 }
 
-export interface UtilityOptions {
-  strictMode: boolean;
-  captureOutput: boolean;
-  maxBuffer: number;
+export function isDefined<T>(value: T | null | undefined): value is T {
+    return value !== null && value !== undefined;
 }
 
-export type ProcessStatus = 'idle' | 'running' | 'completed' | 'failed';
-
-export interface PythonTask {
-  id: string;
-  script: string;
-  args: string[];
-  status: ProcessStatus;
+export function ensureString(value: unknown): string {
+    if (typeof value === 'string') {
+        return value;
+    }
+    if (value === null || value === undefined) {
+        return '';
+    }
+    return String(value);
 }
 
-export const DEFAULT_CONFIG: PythonProcessConfig = {
-  executablePath: '/usr/bin/python3',
-  workingDirectory: process.cwd(),
-  timeoutMs: 30000
-};
-
-export type Logger = (message: string, level: 'info' | 'error') => void;
+export function safeCast<T>(value: unknown): T | null {
+    try {
+        return value as T;
+    } catch {
+        return null;
+    }
+}
