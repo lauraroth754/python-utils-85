@@ -1,21 +1,36 @@
-export interface RetryOptions {
-  maxRetries: number;
-  delayMs: number;
+import * as fs from 'fs';
+import * as path from 'path';
+
+interface LoggerConfig {
+  filename: string;
+  maxSizeBytes: number;
+  maxBackups: number;
 }
 
-export const withRetry = async <T>(
-  operation: () => Promise<T>,
-  options: RetryOptions = { maxRetries: 3, delayMs: 1000 }
-): Promise<T> => {
-  let lastError: Error;
-  for (let i = 0; i <= options.maxRetries; i++) {
-    try {
-      return await operation();
-    } catch (err) {
-      lastError = err instanceof Error ? err : new Error(String(err));
-      if (i === options.maxRetries) break;
-      await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+export class RotatingLogger {
+  private config: LoggerConfig;
+
+  constructor(config: LoggerConfig) {
+    this.config = config;
+  }
+
+  private rotate(): void {
+    for (let i = this.config.maxBackups - 1; i >= 0; i--) {
+      const source = i === 0 ? this.config.filename : `${this.config.filename}.${i}`;
+      const dest = `${this.config.filename}.${i + 1}`;
+      if (fs.existsSync(source)) fs.renameSync(source, dest);
     }
   }
-  throw lastError!;
-};
+
+  public log(message: string): void {
+    if (fs.existsSync(this.config.filename)) {
+      const stats = fs.statSync(this.config.filename);
+      if (stats.size >= this.config.maxSizeBytes) {
+        this.rotate();
+      }
+    }
+
+    const entry = `${new Date().toISOString()} - ${message}\n`;
+    fs.appendFileSync(this.config.filename, entry);
+  }
+}
