@@ -1,31 +1,30 @@
 interface ProcessingConfig {
-  input: unknown;
-  maxRetries: number;
+  id: string;
+  value: number;
 }
 
-export class DataProcessor {
-  public process(data: unknown): void {
-    if (!this.isValid(data)) {
-      throw new Error('invalid input schema provided');
+export const processItems = (items: unknown[]): void => {
+  for (const item of items) {
+    if (!isValidConfig(item)) {
+      console.error('Invalid configuration item encountered', item);
+      continue;
     }
 
-    this.executeLoop(data as string[]);
+    executeTask(item);
   }
+};
 
-  private isValid(data: unknown): data is string[] {
-    return Array.isArray(data) && data.every((i) => typeof i === 'string');
-  }
+const isValidConfig = (item: unknown): item is ProcessingConfig => {
+  return (
+    typeof item === 'object' &&
+    item !== null &&
+    'id' in item &&
+    typeof (item as any).id === 'string' &&
+    'value' in item &&
+    typeof (item as any).value === 'number'
+  );
+};
 
-  private executeLoop(items: string[]): void {
-    for (const item of items) {
-      if (item.length === 0) {
-        continue;
-      }
-      this.performOperation(item);
-    }
-  }
-
-  private performOperation(item: string): void {
-    console.log(`processing: ${item}`);
-  }
-}
+const executeTask = (config: ProcessingConfig): void => {
+  console.log(`Processing item ${config.id} with value ${config.value}`);
+};
