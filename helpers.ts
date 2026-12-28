@@ -1,37 +1,23 @@
-export interface ProcessResult {
-  status: number;
+export type PythonVersion = '2.7' | '3.8' | '3.11';
+
+export interface ExecutionResult {
   output: string;
-  error: string | null;
+  exitCode: number;
 }
 
-/**
- * Formats a python-style dictionary string to a JSON object
- */
-export const parsePythonDict = (input: string): Record<string, unknown> => {
-  const formatted = input.replace(/'/g, '"');
-  return JSON.parse(formatted) as Record<string, unknown>;
-};
-
-/**
- * Normalizes path strings to be cross-platform compatible
- */
-export const normalizePath = (path: string): string => {
+export const sanitizePath = (path: string): string => {
   return path.replace(/\\/g, '/').replace(/\/+/g, '/');
 };
 
-/**
- * Safely executes a mapping function over nullable items
- */
-export const mapOrNull = <T, U>(
-  item: T | null | undefined,
-  mapper: (val: T) => U
-): U | null => {
-  return item !== null && item !== undefined ? mapper(item) : null;
+export const formatCommand = (script: string, args: string[]): string => {
+  return [script, ...args].join(' ');
 };
 
-/**
- * Validates that a string matches common python identifier patterns
- */
-export const isValidIdentifier = (name: string): boolean => {
-  return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
+export const parseExitCode = (code: unknown): number => {
+  const parsed = typeof code === 'number' ? code : parseInt(String(code), 10);
+  return isNaN(parsed) ? 1 : parsed;
+};
+
+export const validateVersion = (version: string): version is PythonVersion => {
+  return ['2.7', '3.8', '3.11'].includes(version);
 };
