@@ -1,30 +1,29 @@
-export interface RetryOptions {
-  retries?: number;
-  delayMs?: number;
-  factor?: number;
+export function isNone(value: unknown): boolean {
+    return value === null || value === undefined;
 }
 
-export async function withRetry<T>(
-  operation: () => Promise<T>,
-  options: RetryOptions = {}
-): Promise<T> {
-  const retries = options.retries ?? 3;
-  const delayMs = options.delayMs ?? 1000;
-  const factor = options.factor ?? 2;
-
-  let attempt = 0;
-  let currentDelay = delayMs;
-
-  while (true) {
-    try {
-      return await operation();
-    } catch (error) {
-      attempt++;
-      if (attempt >= retries) {
-        throw error;
-      }
-      await new Promise((resolve) => setTimeout(resolve, currentDelay));
-      currentDelay *= factor;
+export function ensureString(value: unknown): string {
+    if (isNone(value)) {
+        return '';
     }
-  }
+    return String(value);
+}
+
+export function chunk<T>(array: T[], size: number): T[][] {
+    if (size <= 0) {
+        throw new Error('Chunk size must be greater than zero');
+    }
+    const result: T[][] = [];
+    for (let i = 0; i < array.length; i += size) {
+        result.push(array.slice(i, i + size));
+    }
+    return result;
+}
+
+export function compact<T>(array: (T | null | undefined)[]): T[] {
+    return array.filter((item): item is T => !isNone(item));
+}
+
+export function unique<T>(array: T[]): T[] {
+    return Array.from(new Set(array));
 }
