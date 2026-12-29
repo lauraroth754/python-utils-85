@@ -1,29 +1,35 @@
-export function isNone(value: unknown): boolean {
-    return value === null || value === undefined;
+export interface ProcessingConfig {
+  maxRetries: number;
+  timeoutMs: number;
 }
 
-export function ensureString(value: unknown): string {
-    if (isNone(value)) {
-        return '';
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+export function validateInput(input: unknown): asserts input is Record<string, any> {
+  if (typeof input !== 'object' || input === null) {
+    throw new ValidationError('Input must be a valid object');
+  }
+  if (!('id' in input) || typeof (input as any).id !== 'string') {
+    throw new ValidationError('Input missing required string property: id');
+  }
+}
+
+export function processLoop(items: unknown[], config: ProcessingConfig): void {
+  for (const item of items) {
+    try {
+      validateInput(item);
+      console.log(`Processing item: ${(item as { id: string }).id}`);
+    } catch (err) {
+      if (err instanceof ValidationError) {
+        console.error(`Skipping invalid item: ${err.message}`);
+        continue;
+      }
+      throw err;
     }
-    return String(value);
-}
-
-export function chunk<T>(array: T[], size: number): T[][] {
-    if (size <= 0) {
-        throw new Error('Chunk size must be greater than zero');
-    }
-    const result: T[][] = [];
-    for (let i = 0; i < array.length; i += size) {
-        result.push(array.slice(i, i + size));
-    }
-    return result;
-}
-
-export function compact<T>(array: (T | null | undefined)[]): T[] {
-    return array.filter((item): item is T => !isNone(item));
-}
-
-export function unique<T>(array: T[]): T[] {
-    return Array.from(new Set(array));
+  }
 }
