@@ -1,30 +1,48 @@
-interface ProcessingConfig {
-  id: string;
-  value: number;
+export interface ServiceConfig {
+    endpoint: string;
+    timeout: number;
+    retries: number;
 }
 
-export const processItems = (items: unknown[]): void => {
-  for (const item of items) {
-    if (!isValidConfig(item)) {
-      console.error('Invalid configuration item encountered', item);
-      continue;
+export interface ApiResponse<T> {
+    data: T;
+    status: number;
+    ok: boolean;
+}
+
+/**
+ * Fetches data from a remote endpoint with configuration options.
+ */
+export async function fetchServiceData<T>(config: ServiceConfig, path: string): Promise<ApiResponse<T>> {
+    const url = `${config.endpoint}/${path}`;
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), config.timeout);
+
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+        clearTimeout(id);
+        
+        const data = await response.json() as T;
+        return {
+            data,
+            status: response.status,
+            ok: response.ok
+        };
+    } catch (error) {
+        clearTimeout(id);
+        throw new Error(`Failed to fetch from ${url}: ${(error as Error).message}`);
     }
+}
 
-    executeTask(item);
-  }
-};
-
-const isValidConfig = (item: unknown): item is ProcessingConfig => {
-  return (
-    typeof item === 'object' &&
-    item !== null &&
-    'id' in item &&
-    typeof (item as any).id === 'string' &&
-    'value' in item &&
-    typeof (item as any).value === 'number'
-  );
-};
-
-const executeTask = (config: ProcessingConfig): void => {
-  console.log(`Processing item ${config.id} with value ${config.value}`);
-};
+/**
+ * Validates service configuration parameters.
+ */
+export function validateConfig(config: ServiceConfig): boolean {
+    if (!config.endpoint || config.endpoint.length === 0) {
+        return false;
+    }
+    if (config.timeout <= 0 || config.retries < 0) {
+        return false;
+    }
+    return true;
+}
