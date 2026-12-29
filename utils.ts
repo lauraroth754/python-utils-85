@@ -1,30 +1,30 @@
 export interface RetryOptions {
-  retries?: number
-  delay?: number
-  factor?: number
+  retries?: number;
+  delayMs?: number;
+  factor?: number;
 }
 
-export async function retryOperation<T>(
+export async function withRetry<T>(
   operation: () => Promise<T>,
   options: RetryOptions = {}
 ): Promise<T> {
-  const retries = options.retries ?? 3
-  const delay = options.delay ?? 1000
-  const factor = options.factor ?? 2
+  const retries = options.retries ?? 3;
+  const delayMs = options.delayMs ?? 1000;
+  const factor = options.factor ?? 2;
 
-  let currentDelay = delay
-  
-  for (let attempt = 1; attempt <= retries; attempt++) {
+  let attempt = 0;
+  let currentDelay = delayMs;
+
+  while (true) {
     try {
-      return await operation()
+      return await operation();
     } catch (error) {
-      if (attempt === retries) {
-        throw error
+      attempt++;
+      if (attempt >= retries) {
+        throw error;
       }
-      await new Promise((resolve) => setTimeout(resolve, currentDelay))
-      currentDelay *= factor
+      await new Promise((resolve) => setTimeout(resolve, currentDelay));
+      currentDelay *= factor;
     }
   }
-
-  throw new Error('Maximum retry attempts reached')
 }
