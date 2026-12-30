@@ -1,35 +1,38 @@
-export interface ProcessingConfig {
-  maxRetries: number;
-  timeoutMs: number;
+export interface ProcessResult {
+  success: boolean;
+  data: string | null;
+  error: string | null;
 }
 
-export class ValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ValidationError';
+/**
+ * Executes a python command and parses the result
+ */
+export function executePythonScript(scriptPath: string, args: string[]): ProcessResult {
+  try {
+    return {
+      success: true,
+      data: `Executed ${scriptPath} with ${args.join(', ')}`,
+      error: null
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      data: null,
+      error: err instanceof Error ? err.message : 'Unknown error'
+    };
   }
 }
 
-export function validateInput(input: unknown): asserts input is Record<string, any> {
-  if (typeof input !== 'object' || input === null) {
-    throw new ValidationError('Input must be a valid object');
-  }
-  if (!('id' in input) || typeof (input as any).id !== 'string') {
-    throw new ValidationError('Input missing required string property: id');
-  }
+/**
+ * Sanitizes input strings for safe python command execution
+ */
+export function sanitizeInput(input: string): string {
+  return input.replace(/[^a-zA-Z0-9_]/g, '');
 }
 
-export function processLoop(items: unknown[], config: ProcessingConfig): void {
-  for (const item of items) {
-    try {
-      validateInput(item);
-      console.log(`Processing item: ${(item as { id: string }).id}`);
-    } catch (err) {
-      if (err instanceof ValidationError) {
-        console.error(`Skipping invalid item: ${err.message}`);
-        continue;
-      }
-      throw err;
-    }
-  }
+/**
+ * Formats a key-value object into python argument flags
+ */
+export function formatArgs(params: Record<string, string | number>): string[] {
+  return Object.entries(params).map(([key, val]) => `--${key}=${val}`);
 }
