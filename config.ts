@@ -1,47 +1,29 @@
 export interface ConfigOptions {
-  readonly path: string;
-  readonly encoding?: string;
-  readonly strict?: boolean;
+  debug?: boolean;
+  timeout?: number;
+  retries?: number;
+  encoding?: string;
 }
 
-export class ConfigError extends Error {
-  constructor(message: string, public readonly code: string) {
-    super(message);
-    this.name = 'ConfigError';
-  }
+export interface ResolvedConfig {
+  debug: boolean;
+  timeout: number;
+  retries: number;
+  encoding: string;
 }
 
-export function validateConfig(options: unknown): asserts options is ConfigOptions {
-  if (!options || typeof options !== 'object') {
-    throw new ConfigError('Configuration must be a valid object', 'INVALID_CONFIG_TYPE');
-  }
-  
-  const opts = options as Record<string, unknown>;
-  if (typeof opts.path !== 'string' || opts.path.trim().length === 0) {
-    throw new ConfigError('Configuration path must be a non-empty string', 'INVALID_PATH');
-  }
-  
-  if (opts.encoding !== undefined && typeof opts.encoding !== 'string') {
-    throw new ConfigError('Configuration encoding must be a string', 'INVALID_ENCODING');
-  }
-  
-  if (opts.strict !== undefined && typeof opts.strict !== 'boolean') {
-    throw new ConfigError('Configuration strict flag must be a boolean', 'INVALID_STRICT');
-  }
-}
+const DEFAULT_CONFIG: ResolvedConfig = {
+  debug: false,
+  timeout: 5000,
+  retries: 3,
+  encoding: "utf-8",
+};
 
-export function loadConfig(raw: unknown): ConfigOptions {
-  try {
-    validateConfig(raw);
-    return {
-      path: raw.path.trim(),
-      encoding: raw.encoding ?? 'utf-8',
-      strict: raw.strict ?? true
-    };
-  } catch (error) {
-    if (error instanceof ConfigError) {
-      throw error;
-    }
-    throw new ConfigError('Unexpected error during configuration loading', 'UNKNOWN_ERROR');
-  }
+export function loadConfig(options: ConfigOptions = {}): ResolvedConfig {
+  return {
+    debug: options.debug ?? DEFAULT_CONFIG.debug,
+    timeout: options.timeout ?? DEFAULT_CONFIG.timeout,
+    retries: options.retries ?? DEFAULT_CONFIG.retries,
+    encoding: options.encoding ?? DEFAULT_CONFIG.encoding,
+  };
 }
