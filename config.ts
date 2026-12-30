@@ -1,30 +1,50 @@
-export interface Config {
-  host: string;
-  port: number;
-  env: 'development' | 'production' | 'test';
-  retries: number;
-  tags: string[];
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+export interface LoggerConfig {
+    logDir: string;
+    maxSizeMb: number;
+    maxFiles: number;
+    level: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
 }
 
-const DEFAULT_CONFIG: Config = {
-  host: '127.0.0.1',
-  port: 8000,
-  env: 'development',
-  retries: 3,
-  tags: ['core'],
-};
+export class RotatingLogger {
+    private logFilePath: string;
+    private maxSize: number;
+    private maxFiles: number;
 
-export function loadConfig(options: Partial<Config> = {}): Config {
-  const config = { ...DEFAULT_CONFIG, ...options };
+    constructor(config: LoggerConfig) {
+        if (!fs.existsSync(config.logDir)) {
+            fs.mkdirSync(config.logDir, { recursive: true });
+        }
+        this.logFilePath = path.join(config.logDir, 'app.log');
+        this.maxSize = config.maxSizeMb * 1024 * 1024;
+        this.maxFiles = config.maxFiles;
+    }
 
-  if (options.tags) {
-    config.tags = Array.from(new Set([...DEFAULT_CONFIG.tags, ...options.tags]));
-  }
+    private rotate(): void {
+        if (!fs.existsSync(this.logFilePath)) return;
+        const stats = fs.statSync(this.logFilePath);
+        if (stats.size < this.maxSize) return;
 
-  return config;
+        for (let i = this.maxFiles - 1; i >= 1; i--) {
+            const current = `${this.logFilePath}.${i}`;
+            const next = `${this.logFilePath}.${i + 1}`;
+            if (fs.existsSync(current)) {
+                if (i === this.maxFiles - 1) {
+                    fs.unlinkSync(current);
+                } else {
+                    fs.renameSync(current, next);
+                }
+            }
+        }
+        fs.renameSync(this.logFilePath, `${this.logFilePath}.1`);
+    }
+
+    public log(level: string, message: string): void {
+        this.rotate();
+        const timestamp = new Date().toISOString();
+        const entry = `[${timestamp}] [${level}] ${message}\n`;
+        fs.appendFileSync(this.logFilePath, entry, { encoding: 'utf8' });
+    }
 }
-
-export const config = loadConfig({
-  port: process.env.PORT ? parseInt(process.env.PORT, 10) : undefined,
-  env: (process.env.NODE_ENV as Config['env']) || 'development',
-});
