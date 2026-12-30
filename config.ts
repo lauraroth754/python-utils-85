@@ -1,50 +1,47 @@
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-
-export interface LoggerConfig {
-    logDir: string;
-    maxSizeMb: number;
-    maxFiles: number;
-    level: 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
+export interface ConfigOptions {
+  readonly path: string;
+  readonly encoding?: string;
+  readonly strict?: boolean;
 }
 
-export class RotatingLogger {
-    private logFilePath: string;
-    private maxSize: number;
-    private maxFiles: number;
+export class ConfigError extends Error {
+  constructor(message: string, public readonly code: string) {
+    super(message);
+    this.name = 'ConfigError';
+  }
+}
 
-    constructor(config: LoggerConfig) {
-        if (!fs.existsSync(config.logDir)) {
-            fs.mkdirSync(config.logDir, { recursive: true });
-        }
-        this.logFilePath = path.join(config.logDir, 'app.log');
-        this.maxSize = config.maxSizeMb * 1024 * 1024;
-        this.maxFiles = config.maxFiles;
+export function validateConfig(options: unknown): asserts options is ConfigOptions {
+  if (!options || typeof options !== 'object') {
+    throw new ConfigError('Configuration must be a valid object', 'INVALID_CONFIG_TYPE');
+  }
+  
+  const opts = options as Record<string, unknown>;
+  if (typeof opts.path !== 'string' || opts.path.trim().length === 0) {
+    throw new ConfigError('Configuration path must be a non-empty string', 'INVALID_PATH');
+  }
+  
+  if (opts.encoding !== undefined && typeof opts.encoding !== 'string') {
+    throw new ConfigError('Configuration encoding must be a string', 'INVALID_ENCODING');
+  }
+  
+  if (opts.strict !== undefined && typeof opts.strict !== 'boolean') {
+    throw new ConfigError('Configuration strict flag must be a boolean', 'INVALID_STRICT');
+  }
+}
+
+export function loadConfig(raw: unknown): ConfigOptions {
+  try {
+    validateConfig(raw);
+    return {
+      path: raw.path.trim(),
+      encoding: raw.encoding ?? 'utf-8',
+      strict: raw.strict ?? true
+    };
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      throw error;
     }
-
-    private rotate(): void {
-        if (!fs.existsSync(this.logFilePath)) return;
-        const stats = fs.statSync(this.logFilePath);
-        if (stats.size < this.maxSize) return;
-
-        for (let i = this.maxFiles - 1; i >= 1; i--) {
-            const current = `${this.logFilePath}.${i}`;
-            const next = `${this.logFilePath}.${i + 1}`;
-            if (fs.existsSync(current)) {
-                if (i === this.maxFiles - 1) {
-                    fs.unlinkSync(current);
-                } else {
-                    fs.renameSync(current, next);
-                }
-            }
-        }
-        fs.renameSync(this.logFilePath, `${this.logFilePath}.1`);
-    }
-
-    public log(level: string, message: string): void {
-        this.rotate();
-        const timestamp = new Date().toISOString();
-        const entry = `[${timestamp}] [${level}] ${message}\n`;
-        fs.appendFileSync(this.logFilePath, entry, { encoding: 'utf8' });
-    }
+    throw new ConfigError('Unexpected error during configuration loading', 'UNKNOWN_ERROR');
+  }
 }
