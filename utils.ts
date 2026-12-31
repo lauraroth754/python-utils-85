@@ -1,38 +1,30 @@
-export interface ProcessResult {
-  success: boolean;
-  data: string | null;
-  error: string | null;
+export interface RetryOptions {
+  retries?: number;
+  delay?: number;
+  factor?: number;
 }
 
-/**
- * Executes a python command and parses the result
- */
-export function executePythonScript(scriptPath: string, args: string[]): ProcessResult {
-  try {
-    return {
-      success: true,
-      data: `Executed ${scriptPath} with ${args.join(', ')}`,
-      error: null
-    };
-  } catch (err: unknown) {
-    return {
-      success: false,
-      data: null,
-      error: err instanceof Error ? err.message : 'Unknown error'
-    };
+export async function retry<T>(
+  fn: () => Promise<T>,
+  options: RetryOptions = {}
+): Promise<T> {
+  const retries = options.retries ?? 3;
+  const delay = options.delay ?? 1000;
+  const factor = options.factor ?? 2;
+
+  let attempt = 0;
+  let currentDelay = delay;
+
+  while (true) {
+    try {
+      return await fn();
+    } catch (error) {
+      attempt++;
+      if (attempt >= retries) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, currentDelay));
+      currentDelay *= factor;
+    }
   }
-}
-
-/**
- * Sanitizes input strings for safe python command execution
- */
-export function sanitizeInput(input: string): string {
-  return input.replace(/[^a-zA-Z0-9_]/g, '');
-}
-
-/**
- * Formats a key-value object into python argument flags
- */
-export function formatArgs(params: Record<string, string | number>): string[] {
-  return Object.entries(params).map(([key, val]) => `--${key}=${val}`);
 }
