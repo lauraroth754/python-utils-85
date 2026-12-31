@@ -1,27 +1,33 @@
-import { readFileSync } from 'fs';
+import * as fs from 'fs';
+import * as path from 'path';
 
-interface Config {
-  [key: string]: any;
+interface LoggerConfig {
+  logDir: string;
+  filename: string;
+  maxSizeBytes: number;
 }
 
-export const loadConfig = <T extends Config>(path: string, defaults: T): T => {
-  try {
-    const data = readFileSync(path, 'utf8');
-    const userConfig: Partial<T> = JSON.parse(data);
-    return { ...defaults, ...userConfig };
-  } catch (error) {
-    return defaults;
+export const setupLogger = (config: LoggerConfig) => {
+  if (!fs.existsSync(config.logDir)) {
+    fs.mkdirSync(config.logDir, { recursive: true });
   }
-};
 
-export const getEnv = (key: string, defaultValue: string): string => {
-  return process.env[key] ?? defaultValue;
-};
+  const logPath = path.join(config.logDir, config.filename);
 
-export const validateConfig = <T extends Config>(config: T, required: (keyof T)[]): void => {
-  for (const key of required) {
-    if (config[key] === undefined || config[key] === null) {
-      throw new Error(`missing required config key: ${String(key)}`);
+  return (message: string) => {
+    const entry = `[${new Date().toISOString()}] ${message}\n`;
+    
+    if (fs.existsSync(logPath) && fs.statSync(logPath).size > config.maxSizeBytes) {
+      const archive = `${logPath}.${Date.now()}.bak`;
+      fs.renameSync(logPath, archive);
     }
-  }
+
+    fs.appendFileSync(logPath, entry);
+  };
 };
+
+export const logger = setupLogger({
+  logDir: './logs',
+  filename: 'app.log',
+  maxSizeBytes: 1024 * 1024
+});
