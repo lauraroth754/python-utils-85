@@ -1,48 +1,33 @@
-export interface ServiceConfig {
-    endpoint: string;
-    timeout: number;
-    retries: number;
+export interface RetryOptions {
+  maxRetries: number;
+  delayMs: number;
 }
 
-export interface ApiResponse<T> {
-    data: T;
-    status: number;
-    ok: boolean;
-}
+export async function withRetry<T>(
+  operation: () => Promise<T>,
+  options: RetryOptions = { maxRetries: 3, delayMs: 1000 }
+): Promise<T> {
+  let lastError: unknown;
 
-/**
- * Fetches data from a remote endpoint with configuration options.
- */
-export async function fetchServiceData<T>(config: ServiceConfig, path: string): Promise<ApiResponse<T>> {
-    const url = `${config.endpoint}/${path}`;
-    const controller = new AbortController();
-    const id = setTimeout(() => controller.abort(), config.timeout);
-
+  for (let attempt = 0; attempt <= options.maxRetries; attempt++) {
     try {
-        const response = await fetch(url, { signal: controller.signal });
-        clearTimeout(id);
-        
-        const data = await response.json() as T;
-        return {
-            data,
-            status: response.status,
-            ok: response.ok
-        };
-    } catch (error) {
-        clearTimeout(id);
-        throw new Error(`Failed to fetch from ${url}: ${(error as Error).message}`);
+      return await operation();
+    } catch (err) {
+      lastError = err;
+      if (attempt === options.maxRetries) break;
+      await new Promise((resolve) => setTimeout(resolve, options.delayMs));
     }
+  }
+
+  throw lastError;
 }
 
-/**
- * Validates service configuration parameters.
- */
-export function validateConfig(config: ServiceConfig): boolean {
-    if (!config.endpoint || config.endpoint.length === 0) {
-        return false;
+export async function fetchWithRetry<T>(url: string, options?: RetryOptions): Promise<T> {
+  return withRetry(async () => {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HTTP error: ${response.status}`);
     }
-    if (config.timeout <= 0 || config.retries < 0) {
-        return false;
-    }
-    return true;
+    return response.json() as Promise<T>;
+  }, options);
 }
