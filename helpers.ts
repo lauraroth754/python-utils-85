@@ -1,33 +1,36 @@
-import * as fs from 'fs';
-import * as path from 'path';
+export type MemoizeFn<T, R> = (arg: T) => R;
 
-interface LoggerConfig {
-  logDir: string;
-  filename: string;
-  maxSizeBytes: number;
-}
+export const memoize = <T extends string | number, R>(
+  fn: (arg: T) => R
+): ((arg: T) => R) => {
+  const cache = new Map<T, R>();
 
-export const setupLogger = (config: LoggerConfig) => {
-  if (!fs.existsSync(config.logDir)) {
-    fs.mkdirSync(config.logDir, { recursive: true });
-  }
-
-  const logPath = path.join(config.logDir, config.filename);
-
-  return (message: string) => {
-    const entry = `[${new Date().toISOString()}] ${message}\n`;
-    
-    if (fs.existsSync(logPath) && fs.statSync(logPath).size > config.maxSizeBytes) {
-      const archive = `${logPath}.${Date.now()}.bak`;
-      fs.renameSync(logPath, archive);
+  return (arg: T): R => {
+    if (cache.has(arg)) {
+      return cache.get(arg)!;
     }
-
-    fs.appendFileSync(logPath, entry);
+    const result = fn(arg);
+    cache.set(arg, result);
+    return result;
   };
 };
 
-export const logger = setupLogger({
-  logDir: './logs',
-  filename: 'app.log',
-  maxSizeBytes: 1024 * 1024
-});
+export const chunk = <T>(array: T[], size: number): T[][] => {
+  const chunks: T[][] = [];
+  for (let i = 0; i < array.length; i += size) {
+    chunks.push(array.slice(i, i + size));
+  }
+  return chunks;
+};
+
+export const debounce = <F extends (...args: any[]) => void>(
+  fn: F,
+  delay: number
+): ((...args: Parameters<F>) => void) => {
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  return (...args: Parameters<F>) => {
+    if (timeoutId) clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => fn(...args), delay);
+  };
+};
