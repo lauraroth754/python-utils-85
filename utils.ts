@@ -1,35 +1,33 @@
-export type PythonVersion = '3.8' | '3.9' | '3.10' | '3.11' | '3.12';
-
-export interface ExecutionContext {
-  cwd: string;
-  env: Record<string, string>;
-  timeoutMs: number;
+export class PythonUtilsError extends Error {
+  constructor(public message: string, public code: string) {
+    super(message);
+    this.name = 'PythonUtilsError';
+  }
 }
 
-export const getPythonPath = (version: PythonVersion): string => {
-  return `/usr/bin/python${version}`;
+export const safeParse = <T>(data: unknown, fallback: T): T => {
+  try {
+    if (data === null || data === undefined) {
+      throw new PythonUtilsError('null or undefined data', 'ERR_NULL_DATA');
+    }
+    return data as T;
+  } catch (error) {
+    return fallback;
+  }
 };
 
-export const formatCommand = (scriptPath: string, args: string[]): string => {
-  return [scriptPath, ...args].join(' ');
+export const validateExecution = (exitCode: number | null): void => {
+  if (exitCode === null) {
+    throw new PythonUtilsError('process failed to start', 'ERR_PROC_INIT');
+  }
+  if (exitCode !== 0) {
+    throw new PythonUtilsError(`execution failed with code ${exitCode}`, 'ERR_PROC_EXIT');
+  }
 };
 
-export const validateCwd = (path: string): boolean => {
-  return path.startsWith('/') && path.length > 1;
-};
-
-export const createProcessConfig = (
-  version: PythonVersion,
-  context: ExecutionContext
-): object => {
-  return {
-    executable: getPythonPath(version),
-    cwd: context.cwd,
-    env: { ...process.env, ...context.env },
-    timeout: context.timeoutMs
-  };
-};
-
-export const sanitizeInput = (input: string): string => {
-  return input.replace(/[^a-zA-Z0-9_.-]/g, '');
+export const formatPath = (path: string): string => {
+  if (typeof path !== 'string' || path.trim() === '') {
+    throw new PythonUtilsError('invalid path format', 'ERR_INVALID_PATH');
+  }
+  return path.replace(/\\/g, '/');
 };
