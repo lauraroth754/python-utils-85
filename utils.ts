@@ -1,44 +1,35 @@
-export type GenericFunction = (...args: any[]) => any;
+export type PythonVersion = '3.8' | '3.9' | '3.10' | '3.11' | '3.12';
 
-export function memoize<T extends GenericFunction>(fn: T): T {
-    const cache = new Map<string, any>();
-    return ((...args: any[]) => {
-        const key = JSON.stringify(args);
-        if (cache.has(key)) return cache.get(key);
-        const result = fn(...args);
-        cache.set(key, result);
-        return result;
-    }) as T;
+export interface ExecutionContext {
+  cwd: string;
+  env: Record<string, string>;
+  timeoutMs: number;
 }
 
-export class LRUCache<K, V> {
-    private cache = new Map<K, V>();
-    constructor(private readonly limit: number = 100) {}
+export const getPythonPath = (version: PythonVersion): string => {
+  return `/usr/bin/python${version}`;
+};
 
-    get(key: K): V | undefined {
-        const val = this.cache.get(key);
-        if (val !== undefined) {
-            this.cache.delete(key);
-            this.cache.set(key, val);
-        }
-        return val;
-    }
+export const formatCommand = (scriptPath: string, args: string[]): string => {
+  return [scriptPath, ...args].join(' ');
+};
 
-    set(key: K, value: V): void {
-        if (this.cache.has(key)) {
-            this.cache.delete(key);
-        } else if (this.cache.size >= this.limit) {
-            const firstKey = this.cache.keys().next().value;
-            if (firstKey !== undefined) this.cache.delete(firstKey);
-        }
-        this.cache.set(key, value);
-    }
+export const validateCwd = (path: string): boolean => {
+  return path.startsWith('/') && path.length > 1;
+};
 
-    size(): number {
-        return this.cache.size;
-    }
+export const createProcessConfig = (
+  version: PythonVersion,
+  context: ExecutionContext
+): object => {
+  return {
+    executable: getPythonPath(version),
+    cwd: context.cwd,
+    env: { ...process.env, ...context.env },
+    timeout: context.timeoutMs
+  };
+};
 
-    clear(): void {
-        this.cache.clear();
-    }
-}
+export const sanitizeInput = (input: string): string => {
+  return input.replace(/[^a-zA-Z0-9_.-]/g, '');
+};
