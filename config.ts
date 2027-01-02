@@ -1,29 +1,32 @@
-export interface ConfigOptions {
-  debug?: boolean;
-  timeout?: number;
-  retries?: number;
-  encoding?: string;
-}
+import fs from 'fs';
+import path from 'path';
 
-export interface ResolvedConfig {
+export interface AppConfig {
+  host: string;
+  port: number;
   debug: boolean;
-  timeout: number;
-  retries: number;
-  encoding: string;
 }
 
-const DEFAULT_CONFIG: ResolvedConfig = {
+const defaults: AppConfig = {
+  host: 'localhost',
+  port: 8080,
   debug: false,
-  timeout: 5000,
-  retries: 3,
-  encoding: "utf-8",
 };
 
-export function loadConfig(options: ConfigOptions = {}): ResolvedConfig {
-  return {
-    debug: options.debug ?? DEFAULT_CONFIG.debug,
-    timeout: options.timeout ?? DEFAULT_CONFIG.timeout,
-    retries: options.retries ?? DEFAULT_CONFIG.retries,
-    encoding: options.encoding ?? DEFAULT_CONFIG.encoding,
-  };
+export function loadConfig(configPath: string = 'config.json'): AppConfig {
+  try {
+    if (!fs.existsSync(configPath)) {
+      return defaults;
+    }
+
+    const raw = fs.readFileSync(path.resolve(configPath), 'utf-8');
+    const userConfig = JSON.parse(raw);
+
+    return { ...defaults, ...userConfig };
+  } catch (error) {
+    console.error('Configuration load failure:', error);
+    return defaults;
+  }
 }
+
+export const config = loadConfig();
