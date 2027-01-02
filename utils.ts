@@ -1,33 +1,31 @@
-export class PythonUtilsError extends Error {
-  constructor(public message: string, public code: string) {
-    super(message);
-    this.name = 'PythonUtilsError';
-  }
+export interface PythonProcessResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
 }
 
-export const safeParse = <T>(data: unknown, fallback: T): T => {
-  try {
-    if (data === null || data === undefined) {
-      throw new PythonUtilsError('null or undefined data', 'ERR_NULL_DATA');
-    }
-    return data as T;
-  } catch (error) {
-    return fallback;
-  }
+export const executePythonCommand = async (command: string, args: string[]): Promise<PythonProcessResult> => {
+  const { spawn } = await import('child_process');
+  return new Promise((resolve, reject) => {
+    const process = spawn(command, args);
+    let stdout = '';
+    let stderr = '';
+
+    process.stdout.on('data', (data) => { stdout += data; });
+    process.stderr.on('data', (data) => { stderr += data; });
+
+    process.on('close', (code) => {
+      resolve({ stdout: stdout.trim(), stderr: stderr.trim(), exitCode: code ?? 0 });
+    });
+
+    process.on('error', (err) => reject(err));
+  });
 };
 
-export const validateExecution = (exitCode: number | null): void => {
-  if (exitCode === null) {
-    throw new PythonUtilsError('process failed to start', 'ERR_PROC_INIT');
-  }
-  if (exitCode !== 0) {
-    throw new PythonUtilsError(`execution failed with code ${exitCode}`, 'ERR_PROC_EXIT');
-  }
+export const sanitizePythonInput = (input: string): string => {
+  return input.replace(/['"\\]/g, '\\$&');
 };
 
-export const formatPath = (path: string): string => {
-  if (typeof path !== 'string' || path.trim() === '') {
-    throw new PythonUtilsError('invalid path format', 'ERR_INVALID_PATH');
-  }
-  return path.replace(/\\/g, '/');
+export const formatVersion = (version: string[]): string => {
+  return version.filter(Boolean).join('.');
 };
